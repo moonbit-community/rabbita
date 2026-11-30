@@ -1,6 +1,6 @@
 name = "moonbit-community/rui"
 
-version = "0.5.3"
+version = "0.5.4"
 
 import {
   "moonbit-community/rabbita@0.17.1",
