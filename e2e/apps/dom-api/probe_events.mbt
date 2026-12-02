@@ -323,6 +323,18 @@ fn install_keyboard_event_probe(target : @dom.Element) -> Unit {
     set_result("event-keyboard-result", finish_probe(failures))
   }
   @dom.IsEventTarget::add_event_listener(target, "keydown", listener)
+  @dom.IsEventTarget::add_event_listener(target, "keyboard-cast-probe", event => {
+    let result = if @dom.IsEvent::to_keyboard_event(event) is Some(keyboard) {
+      if keyboard.key() == "K" {
+        "key: K"
+      } else {
+        "failed: keyboard_key"
+      }
+    } else {
+      "not a keyboard event"
+    }
+    set_result("event-keyboard-result", result)
+  })
 }
 
 ///|

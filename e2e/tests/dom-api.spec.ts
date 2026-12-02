@@ -146,6 +146,27 @@ test('pointer event casts accept iframe realm events and preserve fractional CSS
   await expect(page.locator('#event-fractional-pointer-result')).toHaveText('passed');
 });
 
+test('keyboard event casts accept iframe keyboard events and reject plain events', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Install event API probes' }).click()
+
+  const plainResult = await page.locator('#key-target').evaluate(target => {
+    const iframe = document.body.appendChild(document.createElement('iframe'))
+    try {
+      const iframeWindow = iframe.contentWindow as Window & typeof globalThis
+      target.dispatchEvent(new iframeWindow.Event('keyboard-cast-probe'))
+      const plainResult = document.getElementById('event-keyboard-result')?.textContent
+      target.dispatchEvent(new iframeWindow.KeyboardEvent('keyboard-cast-probe', { key: 'K' }))
+      return plainResult
+    } finally {
+      iframe.remove()
+    }
+  })
+
+  expect(plainResult).toBe('not a keyboard event')
+  await expect(page.locator('#event-keyboard-result')).toHaveText('key: K')
+})
+
 test('blob, clipboard, promise, WebSocket, message, and close APIs cross the browser boundary', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: 'http://127.0.0.1:4308',
