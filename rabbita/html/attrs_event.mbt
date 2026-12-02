@@ -94,7 +94,9 @@ fn Attrs::on_mouse_event(
   msg : (MouseEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_mouse_event().unwrap()))
+    if event.to_mouse_event() is Some(mouse) {
+      scheduler.add(msg(mouse))
+    }
   })
 }
 
@@ -117,7 +119,9 @@ fn Attrs::on_keyboard_event(
   msg : (KeyboardEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_keyboard_event().unwrap()))
+    if event.to_keyboard_event() is Some(keyboard) {
+      scheduler.add(msg(keyboard))
+    }
   })
 }
 
@@ -140,7 +144,9 @@ fn Attrs::on_focus_event(
   msg : (FocusEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_focus_event().unwrap()))
+    if event.to_focus_event() is Some(focus) {
+      scheduler.add(msg(focus))
+    }
   })
 }
 
@@ -163,7 +169,9 @@ fn Attrs::on_drag_event(
   msg : (DragEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_drag_event().unwrap()))
+    if event.to_drag_event() is Some(drag) {
+      scheduler.add(msg(drag))
+    }
   })
 }
 
@@ -186,7 +194,9 @@ fn Attrs::on_clipboard_event(
   msg : (ClipboardEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_clipboard_event().unwrap()))
+    if event.to_clipboard_event() is Some(clipboard) {
+      scheduler.add(msg(clipboard))
+    }
   })
 }
 
@@ -209,7 +219,9 @@ fn Attrs::on_composition_event(
   msg : (CompositionEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_composition_event().unwrap()))
+    if event.to_composition_event() is Some(composition) {
+      scheduler.add(msg(composition))
+    }
   })
 }
 
@@ -232,7 +244,9 @@ fn Attrs::on_wheel_event(
   msg : (WheelEvent) -> Cmd,
 ) -> Attrs {
   self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_wheel_event().unwrap()))
+    if event.to_wheel_event() is Some(wheel) {
+      scheduler.add(msg(wheel))
+    }
   })
 }
 
@@ -357,7 +371,9 @@ pub fn Attrs::on_wheel(self : Attrs, msg : (WheelEvent) -> Cmd) -> Attrs {
 #cfg(target="js")
 pub fn Attrs::on_beforeinput(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
   self.handler("beforeinput", (event, scheduler) => {
-    scheduler.add(msg(event.to_input_event().unwrap()))
+    if event.to_input_event() is Some(input) {
+      scheduler.add(msg(input))
+    }
   })
 }
 

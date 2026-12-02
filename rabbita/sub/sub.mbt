@@ -97,9 +97,9 @@ fn builtin_sub_loader(payload : Error, scheduler : &Scheduler) -> RunningSub? {
     Keydown(cmd) => {
       let tagger = @ref.Ref(cmd)
       let listener : @dom.Listener = event => {
-        scheduler.add(
-          (tagger.val)(keyboard_from_dom(event.to_keyboard_event().unwrap())),
-        )
+        if event.to_keyboard_event() is Some(keyboard) {
+          scheduler.add((tagger.val)(keyboard_from_dom(keyboard)))
+        }
       }
       let unload = _ => {
         @dom.document()
@@ -116,9 +116,9 @@ fn builtin_sub_loader(payload : Error, scheduler : &Scheduler) -> RunningSub? {
     Keyup(cmd) => {
       let tagger = @ref.Ref(cmd)
       let listener : @dom.Listener = event => {
-        scheduler.add(
-          (tagger.val)(keyboard_from_dom(event.to_keyboard_event().unwrap())),
-        )
+        if event.to_keyboard_event() is Some(keyboard) {
+          scheduler.add((tagger.val)(keyboard_from_dom(keyboard)))
+        }
       }
       let unload = _ => {
         @dom.document()
@@ -135,9 +135,9 @@ fn builtin_sub_loader(payload : Error, scheduler : &Scheduler) -> RunningSub? {
     MouseMove(cmd) => {
       let tagger = @ref.Ref(cmd)
       let listener : @dom.Listener = event => {
-        scheduler.add(
-          (tagger.val)(mouse_from_dom(event.to_mouse_event().unwrap())),
-        )
+        if event.to_mouse_event() is Some(mouse) {
+          scheduler.add((tagger.val)(mouse_from_dom(mouse)))
+        }
       }
       let unload = _ => {
         @dom.document()

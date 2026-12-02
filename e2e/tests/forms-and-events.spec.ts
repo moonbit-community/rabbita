@@ -48,7 +48,10 @@ test('attributes and DOM properties are added, updated, and removed', async ({ p
 test('focus, keyboard, and composed handlers all dispatch', async ({ page }) => {
   await page.goto('/');
 
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
   const name = page.getByLabel('Name');
+  await name.evaluate(field => field.dispatchEvent(new Event('keydown', { bubbles: true })));
   await name.focus();
   await expect(page.locator('#focus-state')).toHaveText('focused');
   await name.press('A');
@@ -59,4 +62,5 @@ test('focus, keyboard, and composed handlers all dispatch', async ({ page }) => 
   await page.getByRole('button', { name: 'Run composed handlers' }).click();
   await expect(page.locator('#handler-a')).toHaveText('handler a: 1');
   await expect(page.locator('#handler-b')).toHaveText('handler b: 1');
+  expect(errors).toEqual([]);
 });
