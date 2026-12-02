@@ -417,7 +417,7 @@ pub fn Attrs::nonce(Self, String) -> Self
 pub fn Attrs::novalidate(Self, Bool) -> Self
 pub fn Attrs::on_beforeinput(Self, (@dom.InputEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_blur(Self, (@dom.FocusEvent) -> @cmd.Cmd) -> Self
-pub fn Attrs::on_change(Self, (@dom.Event) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_change(Self, (@dom.InputEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_click(Self, (@dom.MouseEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_compositionend(Self, (@dom.CompositionEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_compositionstart(Self, (@dom.CompositionEvent) -> @cmd.Cmd) -> Self
@@ -434,7 +434,7 @@ pub fn Attrs::on_dragover(Self, (@dom.DragEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_dragstart(Self, (@dom.DragEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_drop(Self, (@dom.DragEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_focus(Self, (@dom.FocusEvent) -> @cmd.Cmd) -> Self
-pub fn Attrs::on_input(Self, (@dom.Event) -> @cmd.Cmd) -> Self
+pub fn Attrs::on_input(Self, (@dom.InputEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_keydown(Self, (@dom.KeyboardEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_keyup(Self, (@dom.KeyboardEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_mousedown(Self, (@dom.MouseEvent) -> @cmd.Cmd) -> Self

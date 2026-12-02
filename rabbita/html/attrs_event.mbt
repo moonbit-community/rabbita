@@ -368,30 +368,31 @@ pub fn Attrs::on_beforeinput(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
 }
 
 ///|
-/// Text edits may provide InputEvent data via `event.to_input_event()`.
-/// Checkboxes and other controls may dispatch a plain Event.
 #cfg(target="js")
-pub fn Attrs::on_input(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
-  self.handler("input", (event, scheduler) => scheduler.add(msg(event)))
+pub fn Attrs::on_input(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
+  self.handler("input", (event, scheduler) => {
+    scheduler.add(msg(event.to_input_event().unwrap()))
+  })
 }
 
 ///|
 #cfg(not(target="js"))
-pub fn Attrs::on_input(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
+pub fn Attrs::on_input(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
   ignore(msg)
   self
 }
 
 ///|
-/// Receives the original DOM event, including plain events from form controls.
 #cfg(target="js")
-pub fn Attrs::on_change(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
-  self.handler("change", (event, scheduler) => scheduler.add(msg(event)))
+pub fn Attrs::on_change(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
+  self.handler("change", (event, scheduler) => {
+    scheduler.add(msg(event.to_input_event().unwrap()))
+  })
 }
 
 ///|
 #cfg(not(target="js"))
-pub fn Attrs::on_change(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
+pub fn Attrs::on_change(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
   ignore(msg)
   self
 }

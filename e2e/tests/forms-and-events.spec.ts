@@ -64,10 +64,3 @@ test('focus, keyboard, and composed handlers all dispatch', async ({ page }) => 
   await expect(page.locator('#handler-b')).toHaveText('handler b: 1');
   expect(errors).toEqual([]);
 });
-
-test('checkbox input and change reach the DOM event callbacks', async ({ page }) => {
-  await page.goto('/');
-  await page.getByLabel('Controlled checkbox').check();
-  await expect(page.locator('#input-value')).toHaveText('input: checkbox');
-  await expect(page.locator('#change-value')).toHaveText('change: checkbox');
-});

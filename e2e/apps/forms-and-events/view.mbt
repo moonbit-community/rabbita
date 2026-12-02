@@ -72,9 +72,6 @@ fn app() -> Val[Html] {
         id="controlled-checkbox",
         input_type=Checkbox,
         checked=model.checked,
-        attrs=@html.Attrs::build()
-          .on_input(_ => emit(InputChanged("checkbox")))
-          .on_change(_ => emit(ChangeCommitted("checkbox"))),
       ),
       button(attrs=composed_attrs, "Run composed handlers"),
       p(id="handler-a", "handler a: \{model.handler_a}"),
