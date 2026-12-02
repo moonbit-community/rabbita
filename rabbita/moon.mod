@@ -1,6 +1,6 @@
 name = "moonbit-community/rabbita"
 
-version = "0.17.2"
+version = "0.18.0"
 
 readme = "README.md"
 
