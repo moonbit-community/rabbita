@@ -88,27 +88,16 @@ extern "js" fn scroll_event_as_ui_event(event : DomEvent) -> UIEvent = "(event) 
 
 ///|
 #cfg(target="js")
-fn[T] Attrs::on_typed_event(
-  self : Attrs,
-  name : String,
-  cast : (DomEvent) -> T?,
-  msg : (T) -> Cmd,
-) -> Attrs {
-  self.handler(name, (event, scheduler) => {
-    if cast(event) is Some(typed) {
-      scheduler.add(msg(typed))
-    }
-  })
-}
-
-///|
-#cfg(target="js")
 fn Attrs::on_mouse_event(
   self : Attrs,
   event : String,
   msg : (MouseEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_mouse_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_mouse_event() is Some(mouse) {
+      scheduler.add(msg(mouse))
+    }
+  })
 }
 
 ///|
@@ -129,7 +118,11 @@ fn Attrs::on_keyboard_event(
   event : String,
   msg : (KeyboardEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_keyboard_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_keyboard_event() is Some(keyboard) {
+      scheduler.add(msg(keyboard))
+    }
+  })
 }
 
 ///|
@@ -150,7 +143,11 @@ fn Attrs::on_focus_event(
   event : String,
   msg : (FocusEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_focus_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_focus_event() is Some(focus) {
+      scheduler.add(msg(focus))
+    }
+  })
 }
 
 ///|
@@ -171,7 +168,11 @@ fn Attrs::on_drag_event(
   event : String,
   msg : (DragEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_drag_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_drag_event() is Some(drag) {
+      scheduler.add(msg(drag))
+    }
+  })
 }
 
 ///|
@@ -192,7 +193,11 @@ fn Attrs::on_clipboard_event(
   event : String,
   msg : (ClipboardEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_clipboard_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_clipboard_event() is Some(clipboard) {
+      scheduler.add(msg(clipboard))
+    }
+  })
 }
 
 ///|
@@ -213,7 +218,11 @@ fn Attrs::on_composition_event(
   event : String,
   msg : (CompositionEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_composition_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_composition_event() is Some(composition) {
+      scheduler.add(msg(composition))
+    }
+  })
 }
 
 ///|
@@ -234,7 +243,11 @@ fn Attrs::on_wheel_event(
   event : String,
   msg : (WheelEvent) -> Cmd,
 ) -> Attrs {
-  self.on_typed_event(event, @dom.Event::to_wheel_event, msg)
+  self.handler(event, (event, scheduler) => {
+    if event.to_wheel_event() is Some(wheel) {
+      scheduler.add(msg(wheel))
+    }
+  })
 }
 
 ///|
@@ -357,7 +370,11 @@ pub fn Attrs::on_wheel(self : Attrs, msg : (WheelEvent) -> Cmd) -> Attrs {
 ///|
 #cfg(target="js")
 pub fn Attrs::on_beforeinput(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
-  self.on_typed_event("beforeinput", @dom.Event::to_input_event, msg)
+  self.handler("beforeinput", (event, scheduler) => {
+    if event.to_input_event() is Some(input) {
+      scheduler.add(msg(input))
+    }
+  })
 }
 
 ///|
