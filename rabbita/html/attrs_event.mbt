@@ -88,14 +88,27 @@ extern "js" fn scroll_event_as_ui_event(event : DomEvent) -> UIEvent = "(event) 
 
 ///|
 #cfg(target="js")
+fn[T] Attrs::on_typed_event(
+  self : Attrs,
+  name : String,
+  cast : (DomEvent) -> T?,
+  msg : (T) -> Cmd,
+) -> Attrs {
+  self.handler(name, (event, scheduler) => {
+    if cast(event) is Some(typed) {
+      scheduler.add(msg(typed))
+    }
+  })
+}
+
+///|
+#cfg(target="js")
 fn Attrs::on_mouse_event(
   self : Attrs,
   event : String,
   msg : (MouseEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_mouse_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_mouse_event, msg)
 }
 
 ///|
@@ -116,9 +129,7 @@ fn Attrs::on_keyboard_event(
   event : String,
   msg : (KeyboardEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_keyboard_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_keyboard_event, msg)
 }
 
 ///|
@@ -139,9 +150,7 @@ fn Attrs::on_focus_event(
   event : String,
   msg : (FocusEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_focus_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_focus_event, msg)
 }
 
 ///|
@@ -162,9 +171,7 @@ fn Attrs::on_drag_event(
   event : String,
   msg : (DragEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_drag_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_drag_event, msg)
 }
 
 ///|
@@ -185,9 +192,7 @@ fn Attrs::on_clipboard_event(
   event : String,
   msg : (ClipboardEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_clipboard_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_clipboard_event, msg)
 }
 
 ///|
@@ -208,9 +213,7 @@ fn Attrs::on_composition_event(
   event : String,
   msg : (CompositionEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_composition_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_composition_event, msg)
 }
 
 ///|
@@ -231,9 +234,7 @@ fn Attrs::on_wheel_event(
   event : String,
   msg : (WheelEvent) -> Cmd,
 ) -> Attrs {
-  self.handler(event, (event, scheduler) => {
-    scheduler.add(msg(event.to_wheel_event().unwrap()))
-  })
+  self.on_typed_event(event, @dom.Event::to_wheel_event, msg)
 }
 
 ///|
@@ -356,9 +357,7 @@ pub fn Attrs::on_wheel(self : Attrs, msg : (WheelEvent) -> Cmd) -> Attrs {
 ///|
 #cfg(target="js")
 pub fn Attrs::on_beforeinput(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
-  self.handler("beforeinput", (event, scheduler) => {
-    scheduler.add(msg(event.to_input_event().unwrap()))
-  })
+  self.on_typed_event("beforeinput", @dom.Event::to_input_event, msg)
 }
 
 ///|
@@ -369,31 +368,30 @@ pub fn Attrs::on_beforeinput(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
 }
 
 ///|
+/// Text edits may provide InputEvent data via `event.to_input_event()`.
+/// Checkboxes and other controls may dispatch a plain Event.
 #cfg(target="js")
-pub fn Attrs::on_input(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
-  self.handler("input", (event, scheduler) => {
-    scheduler.add(msg(event.to_input_event().unwrap()))
-  })
+pub fn Attrs::on_input(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
+  self.handler("input", (event, scheduler) => scheduler.add(msg(event)))
 }
 
 ///|
 #cfg(not(target="js"))
-pub fn Attrs::on_input(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
+pub fn Attrs::on_input(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
   ignore(msg)
   self
 }
 
 ///|
+/// Receives the original DOM event, including plain events from form controls.
 #cfg(target="js")
-pub fn Attrs::on_change(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
-  self.handler("change", (event, scheduler) => {
-    scheduler.add(msg(event.to_input_event().unwrap()))
-  })
+pub fn Attrs::on_change(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
+  self.handler("change", (event, scheduler) => scheduler.add(msg(event)))
 }
 
 ///|
 #cfg(not(target="js"))
-pub fn Attrs::on_change(self : Attrs, msg : (InputEvent) -> Cmd) -> Attrs {
+pub fn Attrs::on_change(self : Attrs, msg : (DomEvent) -> Cmd) -> Attrs {
   ignore(msg)
   self
 }

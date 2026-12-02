@@ -293,7 +293,7 @@ extern "js" fn ffi_to_ui_event(x : @js.Value) -> @js.Nullable[UIEvent] =
 extern "js" fn ffi_to_clipboard_event(
   x : @js.Value,
 ) -> @js.Nullable[ClipboardEvent] =
-  #| (x) => x instanceof ClipboardEvent ? x : null
+  #| (x) => typeof ClipboardEvent !== "undefined" && x instanceof ClipboardEvent ? x : null
 
 ///|
 #cfg(target="js")
@@ -370,19 +370,19 @@ extern "js" fn ffi_to_toggle_event(x : @js.Value) -> @js.Nullable[ToggleEvent] =
 ///|
 #cfg(target="js")
 extern "js" fn ffi_to_input_event(x : @js.Value) -> @js.Nullable[InputEvent] =
-  #| (e) => e instanceof InputEvent ? e : null
+  #| (e) => typeof InputEvent !== "undefined" && e instanceof InputEvent ? e : null
 
 ///|
 #cfg(target="js")
 extern "js" fn ffi_to_focus_event(x : @js.Value) -> @js.Nullable[FocusEvent] =
-  #| (e) => e instanceof FocusEvent ? e : null
+  #| (e) => typeof FocusEvent !== "undefined" && e instanceof FocusEvent ? e : null
 
 ///|
 #cfg(target="js")
 extern "js" fn ffi_to_keyboard_event(
   x : @js.Value,
 ) -> @js.Nullable[KeyboardEvent] =
-  #| (e) => e instanceof KeyboardEvent ? e : null
+  #| (e) => typeof KeyboardEvent !== "undefined" && e instanceof KeyboardEvent ? e : null
 
 ///|
 #cfg(target="js")
@@ -413,7 +413,7 @@ extern "js" fn ffi_to_close_event(x : @js.Value) -> @js.Nullable[CloseEvent] =
 extern "js" fn ffi_to_composition_event(
   x : @js.Value,
 ) -> @js.Nullable[CompositionEvent] =
-  #| (e) => e instanceof CompositionEvent ? e : null
+  #| (e) => typeof CompositionEvent !== "undefined" && e instanceof CompositionEvent ? e : null
 
 ///|
 #cfg(target="js")
@@ -423,7 +423,7 @@ extern "js" fn ffi_to_custom_event(x : @js.Value) -> @js.Nullable[CustomEvent] =
 ///|
 #cfg(target="js")
 extern "js" fn ffi_to_drag_event(x : @js.Value) -> @js.Nullable[DragEvent] =
-  #| (e) => e instanceof DragEvent ? e : null
+  #| (e) => typeof DragEvent !== "undefined" && e instanceof DragEvent ? e : null
 
 ///|
 #cfg(target="js")
@@ -435,7 +435,7 @@ extern "js" fn ffi_to_message_event(
 ///|
 #cfg(target="js")
 extern "js" fn ffi_to_wheel_event(x : @js.Value) -> @js.Nullable[WheelEvent] =
-  #| (e) => e instanceof WheelEvent ? e : null
+  #| (e) => typeof WheelEvent !== "undefined" && e instanceof WheelEvent ? e : null
 
 ///|
 #cfg(target="js")

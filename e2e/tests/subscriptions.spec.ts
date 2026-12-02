@@ -7,9 +7,17 @@ test('resize and global keyboard subscriptions deliver browser events', async ({
   await expect(page.locator('#viewport')).toHaveText('viewport: 900x700');
   await expect(page.locator('#resize-count')).toHaveText(/resizes: [1-9]\d*/);
 
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('keydown'));
+    document.dispatchEvent(new Event('keyup'));
+  });
   await page.keyboard.press('K');
   await expect(page.locator('#key-count')).toHaveText('keys: 1');
   await expect(page.locator('#last-key')).toHaveText('last key: K');
+  await expect(page.locator('#keyup-count')).toHaveText('releases: 1');
+  expect(errors).toEqual([]);
 });
 
 test('subscriptions stop when disabled and resume when enabled', async ({ page }) => {

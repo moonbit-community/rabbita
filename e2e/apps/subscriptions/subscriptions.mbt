@@ -11,6 +11,7 @@ priv struct Model {
   resize_count : Int32
   width : Double
   height : Double
+  keyup_count : Int32
   key_count : Int32
   last_key : String
   use_new_tagger : Bool
@@ -25,6 +26,7 @@ priv enum Msg {
   Resized(@common.Viewport)
   OldTaggedKey(@common.Keyboard)
   NewTaggedKey(@common.Keyboard)
+  KeyReleased
   UseOldTagger
   UseNewTagger
   Barrier
@@ -64,6 +66,8 @@ fn update(model : Model, message : Msg, _ : Emit[Msg]) -> (Model, Cmd) {
         },
         @rabbita.none,
       )
+    KeyReleased =>
+      ({ ..model, keyup_count: model.keyup_count + 1, }, @rabbita.none)
     UseOldTagger => ({ ..model, use_new_tagger: false, }, @rabbita.none)
     UseNewTagger => ({ ..model, use_new_tagger: true, }, @rabbita.none)
     Barrier => ({ ..model, barrier: model.barrier + 1, }, @rabbita.none)
@@ -75,6 +79,7 @@ fn subscriptions(model : Model, emit : Emit[Msg]) -> @sub.Sub {
   if model.active {
     @sub.batch([
       @sub.on_resize(emit.map(viewport => Resized(viewport))),
+      @sub.on_key_up(emit.map(_ => KeyReleased)),
       @sub.on_key_down(
         emit.map(keyboard => {
           if model.use_new_tagger {
@@ -97,6 +102,7 @@ fn app() -> Val[Html] {
     resize_count: 0,
     width: 0.0,
     height: 0.0,
+    keyup_count: 0,
     key_count: 0,
     last_key: "",
     use_new_tagger: false,
@@ -122,6 +128,7 @@ fn app() -> Val[Html] {
       p(id="barrier", "barrier: \{model.barrier}"),
       p(id="resize-count", "resizes: \{model.resize_count}"),
       p(id="viewport", "viewport: \{model.width}x\{model.height}"),
+      p(id="keyup-count", "releases: \{model.keyup_count}"),
       p(id="key-count", "keys: \{model.key_count}"),
       p(id="last-key", "last key: \{model.last_key}"),
       p(
