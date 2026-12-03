@@ -160,14 +160,17 @@ async fn run_build_only(
 ) -> SourcePath {
   let args = build_only_args(project_root, entry, target, release, target_dir?)
   log("build", "Running `moon \{args.join(" ")}`")
-  let (code, stdout, stderr) = @process.collect_output(
+  let build = @process.run(
     "moon",
     args,
     cwd=source_path_to_string(project_root),
     inherit_env=true,
+    stdout=Collect,
+    stderr=Collect,
   )
-  let stderr_text = stderr.text().trim().to_owned()
-  let stdout_text = stdout.text().trim().to_owned()
+  let code = build.exit_code
+  let stderr_text = build.stderr_text().trim().to_owned()
+  let stdout_text = build.stdout_text().trim().to_owned()
   if stderr_text != "" {
     log("moon", stderr_text)
   }
