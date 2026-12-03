@@ -4,9 +4,7 @@ version = "0.1.0"
 
 import {
   "moonbit-community/rabbita@__RABBITA_VERSION__",
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/moonback@0.8.4",
-  "moonbitlang/x@0.5.1",
+  "moonbitlang/moonback@0.9.0",
 }
 
 readme = "README.md"
