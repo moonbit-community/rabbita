@@ -8,7 +8,7 @@ import {
 
 import {
   "moonbit-community/rabbita",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
 
 // SSR tests use these imports only on native/wasm.
