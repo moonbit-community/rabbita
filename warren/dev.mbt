@@ -16,7 +16,7 @@ struct RunningServer {
 
 ///|
 async fn artifact_digest(path : SourcePath) -> ArtifactDigest {
-  let bytes = @fs.read_file(source_path_to_string(path)).binary()
+  let bytes = @fs.read_binary(source_path_to_string(path))
   { hash: bytes.hash(), length: bytes.length(), }
 }
 
@@ -74,7 +74,7 @@ async fn publish_browser_static(
   vfs.mount("/", DirectoryMapping(static_dir))
   let index = static_dir.join("index.html")
   let app_html = if @fs.exists(source_path_to_string(index)) {
-    @fs.read_file(source_path_to_string(index)).text()
+    @fs.read_text(source_path_to_string(index))
   } else {
     app_html_template
   }
