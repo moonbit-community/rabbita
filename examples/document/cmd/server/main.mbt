@@ -19,7 +19,7 @@ async fn main {
   let server = @rabbita_server.Server(
     api~,
     port=3002,
-    dist=@path.Path("./dist"),
+    dist="./dist",
     assets=warren_assets(),
     component=@app.view,
   )
