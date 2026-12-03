@@ -24,7 +24,11 @@ pub extend SourcePath with Debug::{to_repr}
 
 ///|
 pub fn SourcePath::new(s : String) -> Self {
-  Path::resolve(s).0
+  let path = @p.Path(s).resolve() catch {
+    CurrentDirectoryUnavailable =>
+      abort("Unable to determine the current directory.")
+  }
+  SourcePath(path.0)
 }
 
 ///|
@@ -37,10 +41,14 @@ pub extend SourcePath with Show::{output, to_string}
 
 ///|
 pub fn SourcePath::join(a : Self, b : String) -> Self {
-  Path::join(a.0, b).normalize().0
+  @p.Path(a.0).join(@p.Path(b)).normalize().0
 }
 
 ///|
 pub fn SourcePath::relative(a : Self, base : SourcePath) -> String {
-  Path::relative(a.0, base=base.0).0
+  let path = @p.Path(a.0).relative(base=@p.Path(base.0)) catch {
+    CurrentDirectoryUnavailable =>
+      abort("Unable to determine the current directory.")
+  }
+  path.0
 }

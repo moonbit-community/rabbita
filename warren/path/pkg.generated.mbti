@@ -91,6 +91,6 @@ pub fn Target::not_equal(Self, Self) -> Bool
 pub fn Target::to_repr(Self) -> @debug.Repr
 
 // Type aliases
-pub using @moonbitlang/x/path {type Path}
+pub using @moonbitlang/core/path {type Path}
 
 // Traits

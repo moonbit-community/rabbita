@@ -5,7 +5,7 @@ import {
   "moonbitlang/core/async/process",
   "moonbitlang/core/async",
   "moonbit-community/warren/log",
-  "moonbit-community/warren/path",
+  "moonbitlang/core/path",
   "moonbit-community/warren/vfs",
 }
 

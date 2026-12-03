@@ -6,9 +6,10 @@ import {
   "moonbitlang/core/argparse",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
+  "moonbitlang/core/path",
   "moonbitlang/core/string",
   "moonbit-community/warren/log",
-  "moonbit-community/warren/path",
+  "moonbit-community/warren/path" @warren_path,
   "moonbit-community/warren/vfs",
   "moonbit-community/warren/devhub",
 }
