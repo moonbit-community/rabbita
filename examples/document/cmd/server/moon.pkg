@@ -2,7 +2,6 @@ import {
   "moonbit-community/rabbita/server" @rabbita_server,
   "example/document/app",
   "moonbitlang/moonback",
-  "moonbitlang/async",
   "moonbitlang/core/json",
   "moonbitlang/x/path",
 }
