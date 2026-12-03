@@ -435,7 +435,10 @@ async fn collect_playground_packages(
 
   for pkg_value in package_values {
     let pkg = json_object(pkg_value)
-    if string_field(pkg, "root") == "moonbit-community/rabbita" {
+    if string_field(pkg, "root") == "moonbit-community/rabbita" &&
+      pkg.get("supported-targets").map_or(true, targets => {
+        json_array(targets).iter().any(target => json_string(target) == "Js")
+      }) {
       let id = package_id(pkg)
       selected_ids.push(id)
       pending_ids.push(id)
