@@ -18,5 +18,4 @@ supported_targets = "js+native+wasm"
 
 import {
   "moonbitlang/moonback@0.9.0",
-  "moonbitlang/x@0.5.9",
 }
