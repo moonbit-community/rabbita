@@ -187,6 +187,6 @@ async fn serve_index_html(
     res.send_text("index.html not found: \{index_path}", status=404)
     return
   }
-  let html = @fs.read_file(index_path).text()
+  let html = @fs.read_text(index_path)
   res.send_html(@moonback.Html::raw(inject_warren_client(html)))
 }
