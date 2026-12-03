@@ -61,7 +61,7 @@ async test ".mbtx entry must be a regular file inside the project root" {
   let root = SourcePath::new(@fs.realpath(root_string))
   @fs.mkdir(source_path_to_string(root.join("folder.mbtx")), permission=0o755)
   let outside_string = @fs.tmpdir(prefix="warren-mbtx-outside")
-  let outside = Path::join(outside_string, "outside.mbtx").to_string()
+  let outside = @path.Path(outside_string).join("outside.mbtx").to_string()
   @fs.write_text(
     outside,
     "fn main { println(\"outside\") }\n",
@@ -100,7 +100,7 @@ async test ".mbtx symlinks must resolve inside the project root" {
   )
   assert_eq(resolve_mbtx_layout(root, "inside.mbtx", None).browser_entry, page)
   let outside_string = @fs.tmpdir(prefix="warren-mbtx-symlink-outside")
-  let outside = Path::join(outside_string, "outside.mbtx").to_string()
+  let outside = @path.Path(outside_string).join("outside.mbtx").to_string()
   @fs.write_text(
     outside,
     "fn main { println(\"outside\") }\n",

@@ -4,7 +4,6 @@ version = "0.5.0"
 
 import {
   "moonbitlang/parser@0.4.10",
-  "moonbitlang/x@0.5.10",
   "moonbit-community/evol-minifier@0.3.4",
 }
 

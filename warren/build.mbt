@@ -1,5 +1,5 @@
 ///|
-using @path {type SourcePath, type Path}
+using @warren_path {type SourcePath}
 
 ///|
 let build_entry_script =
@@ -190,7 +190,7 @@ async fn run_build_only(
     fail(diagnostics)
   }
   let artifact = parse_build_only_artifact(stdout_text)
-  guard Path::is_absolute(artifact) else {
+  guard @path.Path(artifact).is_absolute() else {
     fail("Moon returned a non-absolute artifact path: `\{artifact}`")
   }
   guard @fs.exists(artifact) && @fs.kind(artifact) is Regular else {
@@ -263,11 +263,12 @@ async fn assemble_static(
     minify_js(browser_artifact, destination.join("index.js"))
   } else {
     let artifact_string = source_path_to_string(browser_artifact)
-    let artifact_basename = Path::basename(artifact_string).to_owned()
-    let map_path = Path::join(
-      Path::dirname(artifact_string),
-      "\{artifact_basename}.map",
-    ).to_string()
+    let artifact = @path.Path(artifact_string)
+    let artifact_basename = artifact.basename().to_owned()
+    let map_path = artifact
+      .dirname()
+      .join(@path.Path("\{artifact_basename}.map"))
+      .to_string()
     let browser_js = @fs.read_text(artifact_string)
       .split("sourceMappingURL=\{artifact_basename}.map")
       .join("sourceMappingURL=index.js.map")
@@ -290,7 +291,9 @@ async fn copy_server_artifact(
   destination : SourcePath,
   target : ServerTarget,
 ) -> SourcePath {
-  let basename = Path::basename(source_path_to_string(artifact)).to_owned()
+  let basename = @path.Path(source_path_to_string(artifact))
+    .basename()
+    .to_owned()
   let output = destination.join(basename)
   guard !@fs.exists(source_path_to_string(output)) else {
     fail(
@@ -311,7 +314,7 @@ fn server_run_command(
   server_output : SourcePath?,
 ) -> String? {
   if target is Wasm && server_output is Some(output) {
-    let basename = Path::basename(source_path_to_string(output))
+    let basename = @path.Path(source_path_to_string(output)).basename()
     Some("cd \{dist} && moon run \{basename}")
   } else {
     None

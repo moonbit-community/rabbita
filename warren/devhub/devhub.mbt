@@ -252,7 +252,7 @@ async fn Devhub::handle_request(
       }
       match resource {
         Some((resource_path, content)) => {
-          let content_type = match @path.Path::extname(resource_path) {
+          let content_type = match @path.Path(resource_path).extname() {
             ".png" => "image/png"
             ".jpg" | ".jpeg" => "image/jpeg"
             ".html" => "text/html"
