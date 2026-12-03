@@ -1,7 +1,7 @@
 ----
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
 }
 ----
 
@@ -74,7 +74,7 @@ async fn copy_dir(source : String, target : String) -> Unit raise {
 ///|
 async fn main raise {
   if @fs.exists("public/doc") {
-    @fs.rmdir("public/doc", recursive=true)
+    @fs.remove("public/doc", recursive=true)
   }
   copy_dir("../../doc", "public/doc")
   println("Generated homepage doc assets.")
