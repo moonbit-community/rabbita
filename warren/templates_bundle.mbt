@@ -364,9 +364,7 @@ let _embed_server_moon_mod : String =
   #|
   #|import {
   #|  "moonbit-community/rabbita@__RABBITA_VERSION__",
-  #|  "moonbitlang/async@0.22.4",
-  #|  "moonbitlang/moonback@0.8.4",
-  #|  "moonbitlang/x@0.5.1",
+  #|  "moonbitlang/moonback@0.9.0",
   #|}
   #|
   #|readme = "README.md"
@@ -427,13 +425,12 @@ let _embed_server_gitignore : String =
 ///|
 let _embed_server_moon_pkg : String =
   #|import {
-  #|  "moonbitlang/async",
-  #|  "moonbitlang/async/fs",
+  #|  "moonbitlang/core/async/fs",
   #|  "moonbitlang/core/env",
   #|  "moonbitlang/core/string",
   #|  "moonbitlang/moonback",
   #|  "moonbitlang/moonback/middlewares/unstable_static" @static,
-  #|  "moonbitlang/x/path",
+  #|  "moonbitlang/core/path",
   #|}
   #|
   #|supported_targets = "native"
@@ -450,9 +447,10 @@ let _embed_server_main_mbt : String =
   #|    @env.get_env_var("WARREN_PORT").unwrap_or("4300"),
   #|  )
   #|  guard port > 0 && port <= 65535 else { fail("Invalid WARREN_PORT") }
-  #|  let dist = @env.get_env_var("WARREN_DIST").unwrap_or(
-  #|    @path.Path(@env.args()[0]).resolve().dirname().to_string(),
-  #|  )
+  #|  let dist = match @env.get_env_var("WARREN_DIST") {
+  #|    Some(dist) => dist
+  #|    None => @path.Path(@env.args()[0]).resolve().dirname().to_string()
+  #|  }
   #|  let assets = warren_assets()
   #|  let dev = @env.get_env_var("WARREN_MODE") == Some("DEV")
   #|  let client = if dev { @env.get_env_var("WARREN_CLIENT") } else { None }
@@ -476,9 +474,9 @@ let _embed_server_main_mbt : String =
   #|    )
   #|    if client is Some(client) {
   #|      ctx.get("/", (_req, res) => {
-  #|        let html = @fs.read_file(
+  #|        let html = @fs.read_text(
   #|          @path.Path(dist).join("index.html").to_string(),
-  #|        ).text()
+  #|        )
   #|        let (head, tail) = html
   #|          .split_once("</head>")
   #|          .map_or((html, ""), parts => (parts.0.to_owned(), "</head>\{parts.1}"))
