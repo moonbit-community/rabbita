@@ -9,7 +9,7 @@ pub async fn copy(src~ : SourcePath, dst~ : SourcePath) -> Unit {
       copy(src=src.join(entry), dst=dst.join(entry))
     }
   } else {
-    let parent = @path.Path::dirname(dst_str).to_string()
+    let parent = @path.Path(dst_str).dirname().to_string()
     if parent != "" && parent != "." && !@fs.exists(parent) {
       @fs.mkdir(parent, permission=0o755, recursive=true)
     }

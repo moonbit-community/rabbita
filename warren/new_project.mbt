@@ -84,12 +84,17 @@ async fn write_new_project_file(
   relative_path : String,
   content : String,
 ) -> Unit {
-  let path = Path::join(root, relative_path).to_string()
-  let parent = Path::dirname(path).to_string()
+  let path = @path.Path(root).join(@path.Path(relative_path))
+  let parent = path.dirname().to_string()
   if parent != "" && parent != "." && !@fs.exists(parent) {
     @fs.mkdir(parent, permission=0o755, recursive=true)
   }
-  @fs.write_text(path, content, create_mode=CreateOrTruncate, permission=0o644)
+  @fs.write_text(
+    path.to_string(),
+    content,
+    create_mode=CreateOrTruncate,
+    permission=0o644,
+  )
 }
 
 ///|
@@ -104,7 +109,7 @@ async fn write_template_entry(
       let path = if parent == "" {
         name
       } else {
-        Path::join(parent, name).to_string()
+        @path.Path(parent).join(@path.Path(name)).to_string()
       }
       write_new_project_file(
         root,
@@ -118,7 +123,7 @@ async fn write_template_entry(
       } else if parent == "" {
         name
       } else {
-        Path::join(parent, name).to_string()
+        @path.Path(parent).join(@path.Path(name)).to_string()
       }
       for child in children {
         write_template_entry(root, dir, child, project_name)
@@ -135,11 +140,10 @@ async fn new_project(
 ) -> Unit {
   let project_root_string = source_path_to_string(project_root)
   let requested_target = resolve_from(project_root_string, dir)
-  let requested_relative = Path::relative(
-    requested_target,
-    base=project_root_string,
-  ).to_string()
-  let project_name = Path::basename(requested_target).to_owned()
+  let root_path = @path.Path(project_root_string)
+  let requested_path = @path.Path(requested_target)
+  let requested_relative = requested_path.relative(base=root_path).to_string()
+  let project_name = requested_path.basename().to_owned()
   let template_dir = match template_name {
     "default" => default_template_dir
     "minimized" => minimized_template_dir
@@ -175,7 +179,9 @@ async fn new_project(
   guard path_is_inside(target_dir, project_root_string, allow_equal=false) else {
     fail("New project directory resolves outside -C: \{requested_target}")
   }
-  let target_relative = Path::relative(target_dir, base=project_root_string).to_string()
+  let target_relative = @path.Path(target_dir)
+    .relative(base=root_path)
+    .to_string()
   guard !protected_output_path(target_relative) else {
     fail("Refusing dangerous new project path: \{requested_target}")
   }

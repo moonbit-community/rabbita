@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/debug",
-  "moonbitlang/x/path" @p,
+  "moonbitlang/core/path" @p,
 }
 
 supported_targets = "native"
