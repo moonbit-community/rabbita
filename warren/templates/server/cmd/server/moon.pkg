@@ -1,11 +1,10 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
   "moonbitlang/moonback",
   "moonbitlang/moonback/middlewares/unstable_static" @static,
-  "moonbitlang/x/path",
+  "moonbitlang/core/path",
 }
 
 supported_targets = "native"
