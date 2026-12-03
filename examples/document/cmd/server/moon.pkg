@@ -3,7 +3,6 @@ import {
   "example/document/app",
   "moonbitlang/moonback",
   "moonbitlang/core/json",
-  "moonbitlang/x/path",
 }
 
 warnings = "-alert_experimental"
