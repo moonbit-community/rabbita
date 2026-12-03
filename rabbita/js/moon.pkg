@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async/js_async",
+  "moonbitlang/core/async/js_async",
   "moonbitlang/core/json",
 }
 
