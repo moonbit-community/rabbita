@@ -378,7 +378,7 @@ async test "empty entry options clear their defaults" {
     _ => false
   }
   assert_true(missing_browser)
-  @fs.rmdir(root_string, recursive=true)
+  @fs.remove(root_string, recursive=true)
 }
 
 ///|

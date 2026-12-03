@@ -89,7 +89,7 @@ async fn write_new_project_file(
   if parent != "" && parent != "." && !@fs.exists(parent) {
     @fs.mkdir(parent, permission=0o755, recursive=true)
   }
-  @fs.write_file(path, content, create_mode=CreateOrTruncate, permission=0o644)
+  @fs.write_text(path, content, create_mode=CreateOrTruncate, permission=0o644)
 }
 
 ///|
