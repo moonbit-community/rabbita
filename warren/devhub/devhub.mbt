@@ -32,12 +32,13 @@ pub struct Devhub {
 #cfg(not(platform="windows"))
 async fn check_port(port : UInt32) -> Unit {
   let pids = try {
-    let (_, output) = @process.collect_stdout("lsof", [
-      "-tiTCP:\{port}",
-      "-sTCP:LISTEN",
-    ])
-    output
-    .text()
+    let result = @process.run(
+      "lsof",
+      ["-tiTCP:\{port}", "-sTCP:LISTEN"],
+      stdout=Collect,
+    )
+    result
+    .stdout_text()
     .split("\n")
     .map(pid => pid.trim().to_owned())
     .filter(pid => pid != "")
@@ -49,11 +50,13 @@ async fn check_port(port : UInt32) -> Unit {
   let mut stopped = false
   for pid in pids {
     let command = try {
-      let (code, output) = @process.collect_stdout("ps", [
-        "-p", pid, "-o", "command=",
-      ])
-      if code == 0 {
-        output.text().trim().to_owned()
+      let result = @process.run(
+        "ps",
+        ["-p", pid, "-o", "command="],
+        stdout=Collect,
+      )
+      if result.exit_code == 0 {
+        result.stdout_text().trim().to_owned()
       } else {
         ""
       }
@@ -74,7 +77,7 @@ async fn check_port(port : UInt32) -> Unit {
       "warn",
       "Port \{port} is occupied by previous warren process \{pid}. Killing it...",
     )
-    guard @process.run("kill", [pid]) == 0 else {
+    guard @process.run("kill", [pid]).exit_code == 0 else {
       @log.log(
         "error",
         "Failed to kill previous warren process \{pid} on port \{port}. Stop it manually, or run `warren dev --port <port>`.",
@@ -93,13 +96,17 @@ async fn check_port(port : UInt32) -> Unit {
 #cfg(platform="windows")
 async fn check_port(port : UInt32) -> Unit {
   let pids = try {
-    let (_, output) = @process.collect_stdout("powershell.exe", [
-      "-NoProfile",
-      "-Command",
-      "Get-NetTCPConnection -LocalPort \{port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess",
-    ])
-    output
-    .text()
+    let result = @process.run(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-Command",
+        "Get-NetTCPConnection -LocalPort \{port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess",
+      ],
+      stdout=Collect,
+    )
+    result
+    .stdout_text()
     .split("\n")
     .map(pid => pid.trim().to_owned())
     .filter(pid => pid != "")
@@ -111,13 +118,17 @@ async fn check_port(port : UInt32) -> Unit {
   let mut stopped = false
   for pid in pids {
     let command = try {
-      let (code, output) = @process.collect_stdout("powershell.exe", [
-        "-NoProfile",
-        "-Command",
-        "$p = Get-CimInstance Win32_Process -Filter 'ProcessId=\{pid}' -ErrorAction SilentlyContinue; if ($p) { $p.CommandLine }",
-      ])
-      if code == 0 {
-        output.text().trim().to_owned()
+      let result = @process.run(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-Command",
+          "$p = Get-CimInstance Win32_Process -Filter 'ProcessId=\{pid}' -ErrorAction SilentlyContinue; if ($p) { $p.CommandLine }",
+        ],
+        stdout=Collect,
+      )
+      if result.exit_code == 0 {
+        result.stdout_text().trim().to_owned()
       } else {
         ""
       }
@@ -138,7 +149,7 @@ async fn check_port(port : UInt32) -> Unit {
       "warn",
       "Port \{port} is occupied by previous warren process \{pid}. Killing it...",
     )
-    guard @process.run("taskkill", ["/PID", pid, "/F"]) == 0 else {
+    guard @process.run("taskkill", ["/PID", pid, "/F"]).exit_code == 0 else {
       @log.log(
         "error",
         "Failed to kill previous warren process \{pid} on port \{port}. Stop it manually, or run `warren dev --port <port>`.",
@@ -172,7 +183,7 @@ pub async fn Devhub::Devhub(
 }
 
 ///|
-fn request_accepts_html(request : @http.Request) -> Bool {
+fn request_accepts_html(request : @http.RequestHeader) -> Bool {
   match request.headers.get("accept") {
     Some(accept) => accept.to_lower().contains("text/html")
     None => false
@@ -181,7 +192,7 @@ fn request_accepts_html(request : @http.Request) -> Bool {
 
 ///|
 pub fn Devhub::port(self : Self) -> Int32 {
-  self.server.addr.port()
+  self.server.local_addr().port.to_int()
 }
 
 ///|
@@ -197,7 +208,7 @@ pub fn Devhub::broadcast(self : Self, msg : BroadcastMsg) -> Unit {
 ///|
 pub async fn Devhub::run_forever(self : Self) -> Unit {
   self.server.run_forever(
-    (request, _, conn) => self.handle_request(request, conn),
+    (request, conn) => self.handle_request(request, conn),
     allow_failure=true,
     max_connections=64,
   )
@@ -211,7 +222,7 @@ pub async fn Devhub::wait_client(self : Self) -> ClientMsg {
 ///|
 async fn Devhub::handle_request(
   self : Self,
-  request : @http.Request,
+  request : @http.RequestHeader,
   conn : @http.ServerConnection,
 ) -> Unit {
   guard request.meth is Get else {
@@ -219,7 +230,7 @@ async fn Devhub::handle_request(
     ..send_response(405, "Method Not Allowed", extra_headers={
       "Content-Type": "text/plain",
     })
-    ..write("Method Not Allowed")
+    ..write(b"Method Not Allowed")
     .end_response()
     return
   }
@@ -258,17 +269,17 @@ async fn Devhub::handle_request(
             "Content-Type": content_type,
             "Cache-Control": "no-store",
           })
-          ..write(content)
+          ..write(content[:])
           .end_response()
         }
-        None =>
-          conn
-          ..send_response(404, "Not Found", extra_headers={
+        None => {
+          conn.send_response(404, "Not Found", extra_headers={
             "Content-Type": "text/plain",
             "Cache-Control": "no-store",
           })
-          ..write("\{path} Not Found")
-          .end_response()
+          conn.text.write("\{path} Not Found")
+          conn.end_response()
+        }
       }
     }
   }
@@ -277,10 +288,10 @@ async fn Devhub::handle_request(
 ///|
 async fn Devhub::handle_ws(
   self : Self,
-  request : @http.Request,
+  request : @http.RequestHeader,
   conn : @http.ServerConnection,
 ) -> Unit {
-  let ws = @websocket.from_http_server(request, conn)
+  let ws = @websocket.Conn::from_http_server(request, conn)
   defer ws.close()
   let id = self.next_id
   self.next_id += 1
@@ -302,13 +313,13 @@ async fn Devhub::handle_ws(
       for ;; {
         let msg = ws.recv()
         match msg.kind {
-          Text => self.client_msgs.put(Text(msg.read_all().text()))
+          Text => self.client_msgs.put(Text(msg.text.read_all()))
           Binary => ignore(msg.read_all())
         }
       }
     } catch {
       _ => ()
     }
-    group.return_immediately(())
+    group.return_immediately()
   })
 }
