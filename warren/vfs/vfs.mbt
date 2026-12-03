@@ -114,7 +114,7 @@ pub fn VirtualFileSystem::clear(self : Self) -> Unit {
 }
 
 ///|
-pub async fn VirtualFileSystem::read(self : Self, path : String) -> &@io.Data? {
+pub async fn VirtualFileSystem::read(self : Self, path : String) -> Bytes? {
   let parts = path
     .split("/")
     .map(part => part.to_owned())
@@ -162,13 +162,13 @@ pub async fn VirtualFileSystem::read(self : Self, path : String) -> &@io.Data? {
   }
 
   match current {
-    FileContent(content) => Some(content)
+    FileContent(content) => Some(@utf8.encode(content))
     FileMapping(path) => {
       guard @fs.exists(path.to_string()) &&
         @fs.kind(path.to_string()) is Regular else {
         return None
       }
-      Some(@fs.read_file(path.to_string()))
+      Some(@fs.read_binary(path.to_string()))
     }
     _ => None
   }

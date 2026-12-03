@@ -1,6 +1,6 @@
 import {
-  "moonbitlang/async/fs",
-  "moonbitlang/async/io",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/encoding/utf8",
   "moonbit-community/warren/path",
 }
 
