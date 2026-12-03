@@ -13,7 +13,7 @@ import {
   "moonbit-community/rabbita/internal/duplix",
   "moonbit-community/rabbita/internal/slotmap",
   "moonbitlang/core/immut/vector",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 import {

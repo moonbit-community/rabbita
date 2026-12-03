@@ -7,7 +7,7 @@ import {
   "moonbitlang/core/queue",
   "moonbitlang/core/json",
   "moonbit-community/rabbita/js",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbit-community/rabbita/internal/key",
   "moonbit-community/rabbita/internal/any",
   "moonbit-community/rabbita/internal/slotmap",

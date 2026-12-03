@@ -6,7 +6,7 @@ import {
   "moonbit-community/rabbita/internal/slotmap",
   "moonbitlang/core/queue",
   "moonbitlang/core/json",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 }
 
 warnings = "-unused_package"
