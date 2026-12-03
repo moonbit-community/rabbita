@@ -1,16 +1,14 @@
 import {
   "moonbit-community/rabbita/cmd",
   "moonbit-community/rabbita/dom",
-  "moonbit-community/rabbita/url",
-  "moonbitlang/async",
-  "moonbitlang/async/http" @async_http,
-  "moonbitlang/async/io",
+  "moonbitlang/core/async/http" @async_http,
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }
 
 import {
   "moonbit-community/rabbita/internal/key",
+  "moonbitlang/core/async",
 } for "wbtest"
 
 warnings = "-unused_package"

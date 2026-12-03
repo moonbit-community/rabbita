@@ -17,7 +17,7 @@ priv enum Expecting {
 
 ///|
 priv enum RequestResult {
-  Responded(@async_http.Response, Bytes, Expecting)
+  Responded(@async_http.ResponseHeader, Bytes, Expecting)
   Failed(HttpError, Expecting)
 }
 
@@ -137,31 +137,6 @@ fn resolve_request_url(url : String, base_uri : String) -> String {
 }
 
 ///|
-fn request_target(url : String, base_uri : String) -> (String, String) raise {
-  let parsed = @url.parse(resolve_request_url(url, base_uri))
-  let protocol = match parsed.protocol {
-    Http => "http"
-    Https => "https"
-    Other(protocol) =>
-      raise RequestError("unsupported HTTP protocol: \{protocol}")
-  }
-  let port = if parsed.port is Some(port) { ":\{port}" } else { "" }
-  let query = if parsed.query is Some(query) { "?\{query}" } else { "" }
-  ("\{protocol}://\{parsed.host}\{port}", "/\{parsed.path}\{query}")
-}
-
-///|
-fn content_type_headers(
-  content_type : String,
-  headers~ : @async_http.Headers = Map([]),
-) -> @async_http.Headers {
-  if !content_type.is_empty() {
-    headers["Content-Type"] = content_type
-  }
-  headers
-}
-
-///|
 #cfg(not(target="js"))
 fn settle_request_headers() -> @async_http.Headers {
   let headers : @async_http.Headers = Map([])
@@ -196,7 +171,7 @@ fn decode_text(response_body : Bytes) -> Result[String, HttpError] {
 // The response callback receives success/failure as data.
 #warnings("-result_error_return")
 fn decode_bytes(
-  response : @async_http.Response,
+  response : @async_http.ResponseHeader,
   response_body : Bytes,
 ) -> Result[(ContentType, Bytes), HttpError] {
   if response.headers.get("content-type") is Some(content_type) {
@@ -259,124 +234,54 @@ async fn execute_request(
   base_uri : String,
   headers : @async_http.Headers,
 ) -> RequestResult {
-  async fn run(
-    expect : Expecting,
-    request : async () -> (@async_http.Response, Bytes),
-  ) -> RequestResult {
-    try {
-      let (response, response_body) = request()
-      if response.code is (200..<300) {
-        Responded(response, response_body, expect)
-      } else {
-        let reason = if response.reason.is_empty() {
-          ""
-        } else {
-          " \{response.reason}"
-        }
-        Failed(RequestError("HTTP \{response.code}\{reason}"), expect)
-      }
-    } catch {
-      RequestError(message) => Failed(RequestError(message), expect)
-      error => Failed(RequestError(error.to_string()), expect)
-    }
-  }
-
-  match extension {
-    Get(url, expect) =>
-      run(expect, () => {
-        let url = resolve_request_url(url, base_uri)
-        let (response, response_body) = @async_http.get(url, headers~)
-        (response, response_body.binary())
-      })
-    Delete(url, expect) =>
-      run(expect, () => {
-        let (request_origin, path) = request_target(url, base_uri)
-        let client = @async_http.Client(request_origin, headers~)
-        defer client.close()
-        client.request(Delete, path)
-        let response = client.end_request()
-        (response, client.read_all().binary())
-      })
-    Post(url, body, expect) =>
-      run(expect, () => {
-        let url = resolve_request_url(url, base_uri)
-        let (response, response_body) = match body {
-          Json(json) => {
-            let headers = content_type_headers("application/json", headers~)
-            @async_http.post(url, json, headers~)
-          }
-          Text(text) => {
-            let headers = content_type_headers("text/plain", headers~)
-            @async_http.post(url, text, headers~)
-          }
-          BytesBody(content_type, bytes) => {
-            let headers = content_type_headers(content_type, headers~)
-            @async_http.post(url, bytes, headers~)
-          }
-          BlobBody(content_type, blob) => {
-            let headers = content_type_headers(content_type, headers~)
-            @async_http.post(url, blob.bytes(), headers~)
-          }
-          Empty => @async_http.post(url, b"", headers~)
-        }
-        (response, response_body.binary())
-      })
-    Put(url, body, expect) =>
-      run(expect, () => {
-        let url = resolve_request_url(url, base_uri)
-        let (response, response_body) = match body {
-          Json(json) => {
-            let headers = content_type_headers("application/json", headers~)
-            @async_http.put(url, json, headers~)
-          }
-          Text(text) => {
-            let headers = content_type_headers("text/plain", headers~)
-            @async_http.put(url, text, headers~)
-          }
-          BytesBody(content_type, bytes) => {
-            let headers = content_type_headers(content_type, headers~)
-            @async_http.put(url, bytes, headers~)
-          }
-          BlobBody(content_type, blob) => {
-            let headers = content_type_headers(content_type, headers~)
-            @async_http.put(url, blob.bytes(), headers~)
-          }
-          Empty => @async_http.put(url, b"", headers~)
-        }
-        (response, response_body.binary())
-      })
-    Patch(url, body, expect) =>
-      run(expect, () => {
-        let (request_origin, path) = request_target(url, base_uri)
-        let client = @async_http.Client(request_origin, headers~)
-        defer client.close()
-        match body {
-          Json(json) => {
-            let headers = content_type_headers("application/json")
-            client.request(Patch, path, extra_headers=headers)
-            client.write(json)
-          }
-          Text(text) => {
-            let headers = content_type_headers("text/plain")
-            client.request(Patch, path, extra_headers=headers)
-            client.write(text)
-          }
-          BytesBody(content_type, bytes) => {
-            let headers = content_type_headers(content_type)
-            client.request(Patch, path, extra_headers=headers)
-            client.write(bytes)
-          }
-          BlobBody(content_type, blob) => {
-            let headers = content_type_headers(content_type)
-            client.request(Patch, path, extra_headers=headers)
-            client.write(blob.bytes())
-          }
-          Empty => client.request(Patch, path)
-        }
-        let response = client.end_request()
-        (response, client.read_all().binary())
-      })
+  let (meth, url, body, expect) : (
+    @async_http.RequestMethod,
+    String,
+    Body,
+    Expecting,
+  ) = match extension {
+    Get(url, expect) => (Get, url, Empty, expect)
+    Delete(url, expect) => (Delete, url, Empty, expect)
+    Post(url, body, expect) => (Post, url, body, expect)
+    Put(url, body, expect) => (Put, url, body, expect)
+    Patch(url, body, expect) => (Patch, url, body, expect)
     _ => raise @cmd.Unhandled::Unhandled
+  }
+  try {
+    let (content_type, bytes) = match body {
+      Json(json) => ("application/json", @utf8.encode(json.stringify()))
+      Text(text) => ("text/plain", @utf8.encode(text))
+      BytesBody(content_type, bytes) => (content_type, bytes)
+      BlobBody(content_type, blob) => (content_type, blob.bytes())
+      Empty => ("", b"")
+    }
+    if !content_type.is_empty() {
+      headers["Content-Type"] = content_type
+    }
+    let conn = @async_http.request_stream(
+      meth,
+      resolve_request_url(url, base_uri),
+      headers~,
+    )
+    defer conn.close()
+    if !bytes.is_empty() {
+      conn.write(bytes[:])
+    }
+    let response = conn.end_request()
+    let response_body = conn.read_all()
+    if response.code is (200..<300) {
+      Responded(response, response_body, expect)
+    } else {
+      let reason = if response.reason.is_empty() {
+        ""
+      } else {
+        " \{response.reason}"
+      }
+      Failed(RequestError("HTTP \{response.code}\{reason}"), expect)
+    }
+  } catch {
+    RequestError(message) => Failed(RequestError(message), expect)
+    error => Failed(RequestError(error.to_string()), expect)
   }
 }
 

@@ -27,8 +27,8 @@ test "SSR HTTP requests append paths to the base URI" {
       "https://example.test/uml/./examples-manifest.json",
     )
     assert_eq(
-      request_target("examples-manifest.json?lang=en", base),
-      ("https://example.test", "/uml/examples-manifest.json?lang=en"),
+      resolve_request_url("examples-manifest.json?lang=en", base),
+      "https://example.test/uml/examples-manifest.json?lang=en",
     )
     assert_eq(
       resolve_request_url("https://cdn.test/examples-manifest.json", base),
