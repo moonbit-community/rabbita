@@ -17,7 +17,6 @@ preferred_target = "js"
 supported_targets = "js+native+wasm"
 
 import {
-  "moonbitlang/async@0.22.10",
-  "moonbitlang/moonback@0.8.11",
+  "moonbitlang/moonback@0.9.0",
   "moonbitlang/x@0.5.9",
 }
