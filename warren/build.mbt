@@ -82,7 +82,7 @@ async fn ensure_clean_dir(path : SourcePath) -> Unit {
     match @fs.kind(path_string, follow_symlink=false) {
       SymLink =>
         fail("Refusing to replace symbolic-link directory: `\{path_string}`")
-      Directory => @fs.rmdir(path_string, recursive=true)
+      Directory => @fs.remove(path_string, recursive=true)
       _ => @fs.remove(path_string)
     }
   }
@@ -160,14 +160,17 @@ async fn run_build_only(
 ) -> SourcePath {
   let args = build_only_args(project_root, entry, target, release, target_dir?)
   log("build", "Running `moon \{args.join(" ")}`")
-  let (code, stdout, stderr) = @process.collect_output(
+  let build = @process.run(
     "moon",
     args,
     cwd=source_path_to_string(project_root),
     inherit_env=true,
+    stdout=Collect,
+    stderr=Collect,
   )
-  let stderr_text = stderr.text().trim().to_owned()
-  let stdout_text = stdout.text().trim().to_owned()
+  let code = build.exit_code
+  let stderr_text = build.stderr_text().trim().to_owned()
+  let stdout_text = build.stdout_text().trim().to_owned()
   if stderr_text != "" {
     log("moon", stderr_text)
   }
@@ -199,9 +202,9 @@ async fn run_build_only(
 ///|
 async fn minify_js(src : SourcePath, dst : SourcePath) -> Unit {
   log("build", "Minifying JS with evol")
-  let source = @fs.read_file(source_path_to_string(src)).text()
+  let source = @fs.read_text(source_path_to_string(src))
   let output = @minifier.minify(source)
-  @fs.write_file(
+  @fs.write_text(
     source_path_to_string(dst),
     output,
     create_mode=CreateOrTruncate,
@@ -214,8 +217,8 @@ async fn write_index_html(dist_dir : SourcePath) -> Unit {
   let index_path = dist_dir.join("index.html")
   let index_string = source_path_to_string(index_path)
   if @fs.exists(index_string) {
-    let html = @fs.read_file(index_string).text()
-    @fs.write_file(
+    let html = @fs.read_text(index_string)
+    @fs.write_text(
       index_string,
       inject_build_entry_script(html),
       create_mode=CreateOrTruncate,
@@ -225,7 +228,7 @@ async fn write_index_html(dist_dir : SourcePath) -> Unit {
     let has_stylesheet = @fs.exists(
       source_path_to_string(dist_dir.join("styles.css")),
     )
-    @fs.write_file(
+    @fs.write_text(
       index_string,
       default_build_html(has_stylesheet),
       create_mode=CreateOrTruncate,
@@ -265,11 +268,10 @@ async fn assemble_static(
       Path::dirname(artifact_string),
       "\{artifact_basename}.map",
     ).to_string()
-    let browser_js = @fs.read_file(artifact_string)
-      .text()
+    let browser_js = @fs.read_text(artifact_string)
       .split("sourceMappingURL=\{artifact_basename}.map")
       .join("sourceMappingURL=index.js.map")
-    @fs.write_file(
+    @fs.write_text(
       source_path_to_string(destination.join("index.js")),
       browser_js,
       create_mode=CreateOrTruncate,
