@@ -168,11 +168,9 @@ fn app() -> Val[Html] {
       div(id="dnd-target", "Drop target"),
       button(on_click=emit(RunSvgCollections), "Run SVG collection APIs"),
       p(id="svg-collections-result", model.svg_collections),
-      @html.svg(
-        id="html-svg",
-        style=["width:16px;height:16px;color:lime"],
-        [@html.text("svg")],
-      ),
+      @html.svg(id="html-svg", style=["width:16px;height:16px;color:lime"], [
+        @svg.svg_text(x=0, y=12, text="svg", fill="currentColor").to_html(),
+      ]),
       @html.math(
         id="html-math",
         style=["color:\{model.math_color}"],

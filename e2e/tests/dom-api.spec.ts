@@ -216,6 +216,8 @@ test('html.svg and html.math create real namespaced elements with working styles
   const math = page.locator('#html-math');
   await expect(svg).toBeAttached();
   await expect(math).toBeAttached();
+  await expect(svg.locator('text')).toHaveText('svg');
+  await expect(svg.locator('text')).toBeVisible();
 
   expect(await svg.evaluate(element => element.namespaceURI)).toBe('http://www.w3.org/2000/svg');
   expect(await math.evaluate(element => element.namespaceURI)).toBe('http://www.w3.org/1998/Math/MathML');
