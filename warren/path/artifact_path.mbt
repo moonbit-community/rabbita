@@ -78,7 +78,7 @@ pub fn ArtifactPath::new(root : SourcePath) -> ArtifactPath {
 
 ///|
 pub fn ArtifactPath::join_relative(s1 : Self, s2 : String) -> ArtifactPath {
-  { ..s1, relative: Path::join(s1.relative, s2).0, }
+  { ..s1, relative: @p.Path(s1.relative).join(@p.Path(s2)).0, }
 }
 
 ///|

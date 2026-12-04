@@ -173,7 +173,9 @@ async fn stage_native_server(
       recursive=true,
     )
   }
-  let basename = Path::basename(source_path_to_string(artifact)).to_owned()
+  let basename = @path.Path(source_path_to_string(artifact))
+    .basename()
+    .to_owned()
   let executable = directory.join(basename)
   if !@fs.exists(source_path_to_string(executable)) {
     copy(src=artifact, dst=executable)

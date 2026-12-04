@@ -22,10 +22,11 @@ struct ProjectLayout {
 
 ///|
 fn resolve_from(root : String, raw : String) -> String {
-  if Path::is_absolute(raw) {
-    Path::normalize(raw).to_string()
+  let path = @path.Path(raw)
+  if path.is_absolute() {
+    path.normalize().to_string()
   } else {
-    Path::join(root, raw).normalize().to_string()
+    @path.Path(root).join(path).normalize().to_string()
   }
 }
 
@@ -34,16 +35,20 @@ fn relative_is_inside(relative : String, allow_equal : Bool) -> Bool {
   if relative == "" || relative == "." {
     return allow_equal
   }
-  !Path::is_absolute(relative) &&
+  !@path.Path(relative).is_absolute() &&
   relative != ".." &&
   !relative.has_prefix("../") &&
   !relative.has_prefix("..\\")
 }
 
 ///|
-fn path_is_inside(child : String, parent : String, allow_equal~ : Bool) -> Bool {
+fn path_is_inside(
+  child : String,
+  parent : String,
+  allow_equal~ : Bool,
+) -> Bool raise {
   relative_is_inside(
-    Path::relative(child, base=parent).to_string(),
+    @path.Path(child).relative(base=@path.Path(parent)).to_string(),
     allow_equal,
   )
 }
@@ -91,7 +96,7 @@ async fn nearest_existing_parent(path : String) -> (String, String) {
     if @fs.exists(current) {
       break (current, @fs.realpath(current))
     }
-    let parent = Path::dirname(current).to_string()
+    let parent = @path.Path(current).dirname().to_string()
     if parent == current {
       break fail("No existing parent directory for `\{path}`.")
     }
@@ -104,12 +109,12 @@ fn rebuild_from_canonical_parent(
   path : String,
   lexical_parent : String,
   canonical_parent : String,
-) -> String {
-  let remainder = Path::relative(path, base=lexical_parent).to_string()
-  if remainder == "" || remainder == "." {
+) -> String raise {
+  let remainder = @path.Path(path).relative(base=@path.Path(lexical_parent))
+  if remainder.0 == "" || remainder.0 == "." {
     canonical_parent
   } else {
-    Path::join(canonical_parent, remainder).normalize().to_string()
+    @path.Path(canonical_parent).join(remainder).normalize().to_string()
   }
 }
 
@@ -126,7 +131,9 @@ fn protected_output_path(relative : String) -> Bool {
 async fn resolve_dist_dir(root : SourcePath, raw : String) -> SourcePath {
   let root_string = source_path_to_string(root)
   let candidate = resolve_from(root_string, raw)
-  let relative = Path::relative(candidate, base=root_string).to_string()
+  let relative = @path.Path(candidate)
+    .relative(base=@path.Path(root_string))
+    .to_string()
   guard relative_is_inside(relative, false) else {
     fail("--dist must be a child of -C `\{root_string}`: `\{candidate}`")
   }
@@ -159,7 +166,9 @@ async fn resolve_dist_dir(root : SourcePath, raw : String) -> SourcePath {
     }
     canonical
   }
-  let resolved_relative = Path::relative(resolved_output, base=root_string).to_string()
+  let resolved_relative = @path.Path(resolved_output)
+    .relative(base=@path.Path(root_string))
+    .to_string()
   guard !protected_output_path(resolved_relative) else {
     fail("Refusing dangerous --dist path: `\{candidate}`")
   }
@@ -167,7 +176,7 @@ async fn resolve_dist_dir(root : SourcePath, raw : String) -> SourcePath {
 }
 
 ///|
-fn paths_overlap(a : SourcePath, b : SourcePath) -> Bool {
+fn paths_overlap(a : SourcePath, b : SourcePath) -> Bool raise {
   let a = source_path_to_string(a)
   let b = source_path_to_string(b)
   path_is_inside(a, b, allow_equal=true) ||

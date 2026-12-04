@@ -3,8 +3,7 @@ name = "moonbit-community/warren"
 version = "0.4.6"
 
 import {
-  "moonbitlang/parser@0.4.9",
-  "moonbitlang/x@0.5.9",
+  "moonbitlang/parser@0.4.10",
   "moonbit-community/evol-minifier@0.3.3",
 }
 
