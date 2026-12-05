@@ -34,6 +34,7 @@ pub async fn chmod_executable(path : SourcePath) -> Unit {
 
 ///|
 #cfg(platform="windows")
+#warnings("-unused_async")
 pub async fn chmod_executable(_path : SourcePath) -> Unit {
   ignore(_path)
 }

@@ -24,7 +24,7 @@ pub extend SourcePath with Debug::{to_repr}
 
 ///|
 pub fn SourcePath::new(s : String) -> Self {
-  Path::resolve(s).0
+  try! Path::resolve(s).0
 }
 
 ///|
@@ -42,5 +42,5 @@ pub fn SourcePath::join(a : Self, b : String) -> Self {
 
 ///|
 pub fn SourcePath::relative(a : Self, base : SourcePath) -> String {
-  Path::relative(a.0, base=base.0).0
+  try! Path::relative(a.0, base=base.0).0
 }

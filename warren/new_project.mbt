@@ -135,10 +135,10 @@ async fn new_project(
 ) -> Unit {
   let project_root_string = source_path_to_string(project_root)
   let requested_target = resolve_from(project_root_string, dir)
-  let requested_relative = Path::relative(
-    requested_target,
-    base=project_root_string,
-  ).to_string()
+  let requested_relative = try! Path::relative(
+      requested_target,
+      base=project_root_string,
+    ).0
   let project_name = Path::basename(requested_target).to_owned()
   let template_dir = match template_name {
     "default" => default_template_dir
@@ -175,8 +175,8 @@ async fn new_project(
   guard path_is_inside(target_dir, project_root_string, allow_equal=false) else {
     fail("New project directory resolves outside -C: \{requested_target}")
   }
-  let target_relative = Path::relative(target_dir, base=project_root_string).to_string()
-  guard !protected_output_path(target_relative) else {
+  let relative = try! Path::relative(target_dir, base=project_root_string).0
+  guard !protected_output_path(relative) else {
     fail("Refusing dangerous new project path: \{requested_target}")
   }
 
