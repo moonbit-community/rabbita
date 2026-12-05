@@ -14,7 +14,7 @@ test {
 and RUI Nova theme tokens. No external CSS or initialization is needed. Wrap it in
 `@rui.theme(mode=Dark, ...)` to inherit dark tokens, as with other RUI components.
 
-The parser is `moonbit-community/cmark@0.4.17`, with its common syntax extensions
+The parser is `moonbit-community/cmark`, with its common syntax extensions
 enabled: tables (including column alignment), task lists, strikethrough,
 footnotes and math. Headings receive readable IDs, deduplicated within each
 document and expose visible, keyboard-accessible anchor links; footnotes include
@@ -59,7 +59,9 @@ spread to override selected fields and reuse the configuration across calls.
 
 | Field | Default | Effect |
 | --- | --- | --- |
-| `strict` | `false` | Set `true` for CommonMark without cmark's syntax extensions. |
+| `strict` | `false` | Set `true` to disable bundled syntax extensions; `cjk_friendly` remains independent. |
+| `cjk_friendly` | `false` | Enable CJK-friendly emphasis rules, including when `strict=true`. |
+| `math_delimiters` | `Dollar` | Select `@cmark.MathDelimiters`: `Dollar` for `$…$` / `$$…$$`, `Latex` for `\(…\)` / `\[…\]`, or `Both`. Ignored when `strict=true`; does not affect `math` fences. |
 | `heading_auto_ids` | `true` | Compute heading IDs; when disabled, default headings have no IDs or anchor links. |
 | `nested_links` | `false` | Allow nested links in the parsed AST. Nested HTML anchors are invalid, so use a custom renderer when enabling this. |
 | `layout` | `false` | Retain source layout information for renderer callbacks. |
@@ -69,7 +71,8 @@ spread to override selected fields and reuse the configuration across calls.
 | `resolver` | `None` | Use cmark's default resolver, or supply a custom label definition and reference resolver. |
 
 cmark enables tables, task lists, strikethrough, footnotes and math as a
-bundle through `strict=false`; it does not expose individual extension switches.
+bundle through `strict=false`. CJK-friendly emphasis is opt-in through
+`cjk_friendly=true`, independently of that bundle.
 Parser strictness does not control HTML rendering or URL safety checks.
 `heading_anchors=false` hides only the anchor controls; `heading_auto_ids=false`
 also disables the IDs. A custom `render_heading` still owns its complete output.
@@ -192,10 +195,10 @@ test {
 
 Pass `render_math? : (@markdown.MathSource) -> @html.Html` to replace both
 inline and block math while keeping Rui's Markdown structure and styling. The
-callback receives `tex`, the source without `$`/`$$` delimiters, and `display`,
-which is TeX display mode: `false` for `$…$` and `true` for `$$…$$` or a math
-block. It does not by itself make the math block-level, since `$$…$$` can appear
-inside a paragraph. The hook runs for math inside paragraphs, headings, lists,
+callback receives `tex`, the source without math delimiters or the enclosing
+math fence, and `display`, which is TeX display mode: `false` for `$…$` or
+`\(…\)` and `true` for `$$…$$`, `\[…\]` or a math block. Display mode does not
+by itself make the math block-level; display spans can appear inside a paragraph. The hook runs for math inside paragraphs, headings, lists,
 blockquotes, tables and footnotes.
 
 `render_math` takes precedence over `render_codeblock`. Inline math replaces the
@@ -204,10 +207,11 @@ frame, so no copy button is rendered and the callback owns the block layout.
 Return the final HTML for the chosen engine, such as KaTeX's `katex.renderToString`
 output or MathML. Rui does not load a math engine or rewrite the TeX source.
 
-The default remains escaped source: inline math is a `code` element and block
-math is a code block containing `$$…$$`, each with the usual copy control. The
-callback result is inserted as HTML; trust or sanitize the source and configure
-the renderer's trust settings yourself.
+The default remains escaped source: math spans are `code` elements wrapped in
+`$` or `$$` according to display mode; math blocks are code blocks containing
+`$$…$$` with a copy control. `math_delimiters` controls parsing, not these output
+delimiters. The callback result is inserted as HTML; trust or sanitize the source
+and configure the renderer's trust settings yourself.
 
 ```mbt check
 ///|

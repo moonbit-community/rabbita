@@ -42,10 +42,8 @@ fn relative_is_inside(relative : String, allow_equal : Bool) -> Bool {
 
 ///|
 fn path_is_inside(child : String, parent : String, allow_equal~ : Bool) -> Bool {
-  relative_is_inside(
-    Path::relative(child, base=parent).to_string(),
-    allow_equal,
-  )
+  let relative = try! Path::relative(child, base=parent).0
+  relative_is_inside(relative, allow_equal)
 }
 
 ///|
@@ -105,7 +103,7 @@ fn rebuild_from_canonical_parent(
   lexical_parent : String,
   canonical_parent : String,
 ) -> String {
-  let remainder = Path::relative(path, base=lexical_parent).to_string()
+  let remainder = try! Path::relative(path, base=lexical_parent).0
   if remainder == "" || remainder == "." {
     canonical_parent
   } else {
@@ -126,7 +124,7 @@ fn protected_output_path(relative : String) -> Bool {
 async fn resolve_dist_dir(root : SourcePath, raw : String) -> SourcePath {
   let root_string = source_path_to_string(root)
   let candidate = resolve_from(root_string, raw)
-  let relative = Path::relative(candidate, base=root_string).to_string()
+  let relative = try! Path::relative(candidate, base=root_string).0
   guard relative_is_inside(relative, false) else {
     fail("--dist must be a child of -C `\{root_string}`: `\{candidate}`")
   }
@@ -159,7 +157,7 @@ async fn resolve_dist_dir(root : SourcePath, raw : String) -> SourcePath {
     }
     canonical
   }
-  let resolved_relative = Path::relative(resolved_output, base=root_string).to_string()
+  let resolved_relative = try! Path::relative(resolved_output, base=root_string).0
   guard !protected_output_path(resolved_relative) else {
     fail("Refusing dangerous --dist path: `\{candidate}`")
   }

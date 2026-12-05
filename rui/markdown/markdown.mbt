@@ -38,8 +38,8 @@ priv struct FootnoteUse {
 /// HTML (usually `pre`/`code`); the frame still copies the original source.
 /// Its arguments are the source and the complete cmark-parsed fence info string
 /// (for example, `moonbit check`). Indented or unlabelled blocks pass empty info.
-/// `render_math` receives inline and block math as `MathSource`, whose `tex`
-/// excludes the `$`/`$$` delimiters and whose `display` distinguishes inline
+/// `render_math` receives inline and block math as `MathSource`: `tex` excludes
+/// math delimiters or the enclosing fence, and `display` distinguishes inline
 /// from display math. It takes precedence over `render_codeblock` and replaces
 /// the default math output, including the block code frame and copy button.
 /// Without it, math remains escaped source in a code element or code block.
@@ -53,7 +53,9 @@ priv struct FootnoteUse {
 /// The callback owns inline rendering, styles, IDs and anchor links;
 /// `heading_anchors` does not affect its output.
 /// `parser_options` is forwarded to cmark's `Doc::from_string`. `strict=false`
-/// enables cmark's bundled extensions; `strict=true` selects CommonMark only.
+/// enables cmark's bundled extensions. `cjk_friendly` enables CJK-friendly
+/// emphasis independently of `strict`. `math_delimiters` selects `Dollar`,
+/// `Latex` or `Both` when `strict=false`, without affecting `math` fences.
 /// `heading_auto_ids=false` omits default heading IDs and anchor links.
 /// `layout`, `locs` and `file` preserve source metadata for renderer callbacks.
 /// `defs` supplies initial label definitions and is mutated by cmark during
@@ -93,6 +95,8 @@ pub fn markdown(
   let doc = @cmark.Doc::from_string(
     source,
     strict=parser_options.strict,
+    cjk_friendly=parser_options.cjk_friendly,
+    math_delimiters=parser_options.math_delimiters,
     heading_auto_ids=parser_options.heading_auto_ids,
     nested_links=parser_options.nested_links,
     layout=parser_options.layout,
