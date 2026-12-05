@@ -1,6 +1,6 @@
 name = "moonbit-community/warren"
 
-version = "0.4.6"
+version = "0.5.0"
 
 import {
   "moonbitlang/async@0.22.11",
