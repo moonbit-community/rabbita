@@ -3,7 +3,7 @@ name = "example/shiki_editor"
 version = "0.2.0"
 
 import {
-  "moonbit-community/rabbita@0.17.0",
+  "moonbit-community/rabbita@0.18.0",
   "Yoorkin/shiki@0.1.2",
 }
 

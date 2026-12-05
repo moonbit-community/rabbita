@@ -3,10 +3,10 @@ name = "moonbit-community/warren"
 version = "0.4.6"
 
 import {
-  "moonbitlang/async@0.22.10",
-  "moonbitlang/parser@0.4.9",
-  "moonbitlang/x@0.5.9",
-  "moonbit-community/evol-minifier@0.3.3",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/parser@0.4.10",
+  "moonbitlang/x@0.5.10",
+  "moonbit-community/evol-minifier@0.3.4",
 }
 
 readme = "README.md"
