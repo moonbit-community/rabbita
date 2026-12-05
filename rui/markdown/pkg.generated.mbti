@@ -19,6 +19,8 @@ pub(all) struct MathSource {
 
 pub(all) struct ParserOptions {
   strict : Bool
+  cjk_friendly : Bool
+  math_delimiters : @cmark.MathDelimiters
   heading_auto_ids : Bool
   nested_links : Bool
   layout : Bool
