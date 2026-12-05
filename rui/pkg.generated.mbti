@@ -797,6 +797,26 @@ pub fn[C : @html.IsChildren] typography_p(id? : String, class? : String, title? 
 
 pub fn[C : @html.IsChildren] typography_small(id? : String, class? : String, title? : String, hidden? : Bool, attrs? : @html.Attrs, style? : Array[String], C) -> @html.Html
 
+pub fn ui_calendar_icon() -> @html.Html
+
+pub fn ui_check_icon() -> @html.Html
+
+pub fn ui_chevron_down_icon() -> @html.Html
+
+pub fn ui_chevron_left_icon() -> @html.Html
+
+pub fn ui_chevron_right_icon() -> @html.Html
+
+pub fn ui_chevron_up_icon() -> @html.Html
+
+pub fn ui_icon(String, view_box? : String, fill? : String, stroke? : String, stroke_width? : Int32, size? : String) -> @html.Html
+
+pub fn ui_minus_icon() -> @html.Html
+
+pub fn ui_search_icon() -> @html.Html
+
+pub fn ui_x_icon() -> @html.Html
+
 // Errors
 
 // Types and methods
