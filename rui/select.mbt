@@ -862,7 +862,10 @@ pub fn[C : @html.IsChildren] select_content(
     ),
     @html.div(
       attrs=@html.Attrs::build().data_set("slot", "select-viewport"),
-      style=["min-height:0;overflow-y:auto;padding:0.25rem"],
+      // Keep block spacing outside the scroll clip so sticky arrows cover its edges.
+      style=[
+        "min-height:0;overflow-y:auto;margin-block:0.25rem;padding-inline:0.25rem",
+      ],
       children,
     ),
   )
