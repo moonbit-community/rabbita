@@ -13,7 +13,7 @@ import {
   "moonbit-community/warren/devhub",
 }
 
-supported_targets = "native"
+supported_targets = "native+wasm"
 
 warnings = "-text_segment_excceed"
 

@@ -3,4 +3,4 @@ import {
   "moonbitlang/core/path" @p,
 }
 
-supported_targets = "native"
+supported_targets = "native+wasm"

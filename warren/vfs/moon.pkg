@@ -4,4 +4,4 @@ import {
   "moonbit-community/warren/path",
 }
 
-supported_targets = "native"
+supported_targets = "native+wasm"
