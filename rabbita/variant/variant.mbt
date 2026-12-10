@@ -14,7 +14,7 @@ pub extend Variant with Debug::{to_repr}
 pub extend Variant with Eq::{equal, not_equal}
 
 ///|
-pub extend Variant with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend Variant with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub extend Variant with Hash::{hash, hash_combine}

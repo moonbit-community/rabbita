@@ -3,8 +3,4 @@ import {
   "moonbit-community/rabbita/html",
 }
 
-options(
-  link: { "js": { "exports": [ "button", "on", "send" ], "format": "esm" } },
-)
-
 supported_targets = "js"

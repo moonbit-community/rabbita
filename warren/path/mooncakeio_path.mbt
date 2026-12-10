@@ -6,7 +6,7 @@ struct MooncakesPath(String)
 pub extend MooncakesPath with Eq::{equal, not_equal}
 
 ///|
-pub extend MooncakesPath with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend MooncakesPath with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub fn MooncakesPath::new(s : String) -> Self {

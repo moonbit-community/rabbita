@@ -15,7 +15,7 @@ pub extend UrlRequest with Debug::{to_repr}
 pub extend UrlRequest with Eq::{equal, not_equal}
 
 ///|
-pub extend UrlRequest with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend UrlRequest with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub impl Show for UrlRequest with fn output(self, buf) {
@@ -53,7 +53,7 @@ pub extend Url with Debug::{to_repr}
 pub extend Url with Eq::{equal, not_equal}
 
 ///|
-pub extend Url with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend Url with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub impl Show for Url with fn output(self, buf) {
@@ -78,7 +78,7 @@ pub extend Protocol with Debug::{to_repr}
 pub extend Protocol with Eq::{equal, not_equal}
 
 ///|
-pub extend Protocol with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend Protocol with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub impl Show for Protocol with fn output(self, buf) {
