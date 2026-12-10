@@ -19,13 +19,13 @@ pub(all) enum Variant {
 }
 pub fn Variant::compare(Self, Self) -> Int32
 pub fn Variant::equal(Self, Self) -> Bool
+pub fn Variant::ge(Self, Self) -> Bool
+pub fn Variant::gt(Self, Self) -> Bool
 pub fn Variant::hash(Self) -> Int32
 pub fn Variant::hash_combine(Self, Hasher) -> Unit
+pub fn Variant::le(Self, Self) -> Bool
+pub fn Variant::lt(Self, Self) -> Bool
 pub fn Variant::not_equal(Self, Self) -> Bool
-pub fn Variant::op_ge(Self, Self) -> Bool
-pub fn Variant::op_gt(Self, Self) -> Bool
-pub fn Variant::op_le(Self, Self) -> Bool
-pub fn Variant::op_lt(Self, Self) -> Bool
 pub fn Variant::output(Self, &Logger) -> Unit
 pub fn Variant::to_repr(Self) -> @debug.Repr
 pub fn Variant::to_string(Self) -> String

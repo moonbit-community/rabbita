@@ -19,11 +19,11 @@ pub(all) enum Protocol {
 }
 pub fn Protocol::compare(Self, Self) -> Int32
 pub fn Protocol::equal(Self, Self) -> Bool
+pub fn Protocol::ge(Self, Self) -> Bool
+pub fn Protocol::gt(Self, Self) -> Bool
+pub fn Protocol::le(Self, Self) -> Bool
+pub fn Protocol::lt(Self, Self) -> Bool
 pub fn Protocol::not_equal(Self, Self) -> Bool
-pub fn Protocol::op_ge(Self, Self) -> Bool
-pub fn Protocol::op_gt(Self, Self) -> Bool
-pub fn Protocol::op_le(Self, Self) -> Bool
-pub fn Protocol::op_lt(Self, Self) -> Bool
 pub fn Protocol::output(Self, &Logger) -> Unit
 pub fn Protocol::to_repr(Self) -> @debug.Repr
 pub fn Protocol::to_string(Self) -> String
@@ -40,11 +40,11 @@ pub(all) struct Url {
 }
 pub fn Url::compare(Self, Self) -> Int32
 pub fn Url::equal(Self, Self) -> Bool
+pub fn Url::ge(Self, Self) -> Bool
+pub fn Url::gt(Self, Self) -> Bool
+pub fn Url::le(Self, Self) -> Bool
+pub fn Url::lt(Self, Self) -> Bool
 pub fn Url::not_equal(Self, Self) -> Bool
-pub fn Url::op_ge(Self, Self) -> Bool
-pub fn Url::op_gt(Self, Self) -> Bool
-pub fn Url::op_le(Self, Self) -> Bool
-pub fn Url::op_lt(Self, Self) -> Bool
 pub fn Url::output(Self, &Logger) -> Unit
 pub fn Url::to_repr(Self) -> @debug.Repr
 pub fn Url::to_string(Self) -> String
@@ -57,11 +57,11 @@ pub(all) enum UrlRequest {
 }
 pub fn UrlRequest::compare(Self, Self) -> Int32
 pub fn UrlRequest::equal(Self, Self) -> Bool
+pub fn UrlRequest::ge(Self, Self) -> Bool
+pub fn UrlRequest::gt(Self, Self) -> Bool
+pub fn UrlRequest::le(Self, Self) -> Bool
+pub fn UrlRequest::lt(Self, Self) -> Bool
 pub fn UrlRequest::not_equal(Self, Self) -> Bool
-pub fn UrlRequest::op_ge(Self, Self) -> Bool
-pub fn UrlRequest::op_gt(Self, Self) -> Bool
-pub fn UrlRequest::op_le(Self, Self) -> Bool
-pub fn UrlRequest::op_lt(Self, Self) -> Bool
 pub fn UrlRequest::output(Self, &Logger) -> Unit
 pub fn UrlRequest::to_repr(Self) -> @debug.Repr
 pub fn UrlRequest::to_string(Self) -> String

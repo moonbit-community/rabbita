@@ -52,6 +52,9 @@ pub fn Op::Op() -> Self {
 
 ///|
 #internal(experimental, "This API is unstable and may change in the future.")
+pub impl Debug for Cmd
+
+///|
 pub impl Debug for Cmd with fn to_repr(cmd) {
   match cmd {
     Batch(cmds) => Repr::array(cmds.map(Debug::to_repr))

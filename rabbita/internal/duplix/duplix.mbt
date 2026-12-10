@@ -78,7 +78,7 @@ pub impl[T] Compare for Node[T] with fn compare(a, b) {
 }
 
 ///|
-pub extend Node with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend Node with Compare::{compare, ge, gt, le, lt}
 
 ///|
 impl[T : Eq] ErasedNode for Node[T] with fn changed_at(self) {
@@ -148,7 +148,7 @@ pub impl Compare for DirtyFlag with fn compare(a, b) {
 }
 
 ///|
-pub extend DirtyFlag with Compare::{compare, op_ge, op_gt, op_le, op_lt}
+pub extend DirtyFlag with Compare::{compare, ge, gt, le, lt}
 
 ///|
 pub fn[T : Eq] input(x : T) -> (Node[T], (T) -> Unit) {

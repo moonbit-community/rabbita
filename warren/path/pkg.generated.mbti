@@ -44,13 +44,13 @@ pub fn Mode::to_repr(Self) -> @debug.Repr
 type MooncakesPath
 pub fn MooncakesPath::compare(Self, Self) -> Int32
 pub fn MooncakesPath::equal(Self, Self) -> Bool
+pub fn MooncakesPath::ge(Self, Self) -> Bool
+pub fn MooncakesPath::gt(Self, Self) -> Bool
 pub fn MooncakesPath::join(Self, String) -> Self
+pub fn MooncakesPath::le(Self, Self) -> Bool
+pub fn MooncakesPath::lt(Self, Self) -> Bool
 pub fn MooncakesPath::new(String) -> Self
 pub fn MooncakesPath::not_equal(Self, Self) -> Bool
-pub fn MooncakesPath::op_ge(Self, Self) -> Bool
-pub fn MooncakesPath::op_gt(Self, Self) -> Bool
-pub fn MooncakesPath::op_le(Self, Self) -> Bool
-pub fn MooncakesPath::op_lt(Self, Self) -> Bool
 pub fn MooncakesPath::output(Self, &Logger) -> Unit
 pub fn MooncakesPath::to_repr(Self) -> @debug.Repr
 pub fn MooncakesPath::to_string(Self) -> String
@@ -61,15 +61,15 @@ pub impl @debug.Debug for MooncakesPath
 type SourcePath
 pub fn SourcePath::compare(Self, Self) -> Int32
 pub fn SourcePath::equal(Self, Self) -> Bool
+pub fn SourcePath::ge(Self, Self) -> Bool
+pub fn SourcePath::gt(Self, Self) -> Bool
 pub fn SourcePath::hash(Self) -> Int32
 pub fn SourcePath::hash_combine(Self, Hasher) -> Unit
 pub fn SourcePath::join(Self, String) -> Self
+pub fn SourcePath::le(Self, Self) -> Bool
+pub fn SourcePath::lt(Self, Self) -> Bool
 pub fn SourcePath::new(String) -> Self
 pub fn SourcePath::not_equal(Self, Self) -> Bool
-pub fn SourcePath::op_ge(Self, Self) -> Bool
-pub fn SourcePath::op_gt(Self, Self) -> Bool
-pub fn SourcePath::op_le(Self, Self) -> Bool
-pub fn SourcePath::op_lt(Self, Self) -> Bool
 pub fn SourcePath::output(Self, &Logger) -> Unit
 pub fn SourcePath::relative(Self, Self) -> String
 pub fn SourcePath::to_repr(Self) -> @debug.Repr
