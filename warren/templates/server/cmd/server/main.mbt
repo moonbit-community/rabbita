@@ -5,9 +5,10 @@ async fn main {
     @env.get_env_var("WARREN_PORT").unwrap_or("4300"),
   )
   guard port > 0 && port <= 65535 else { fail("Invalid WARREN_PORT") }
-  let dist = @env.get_env_var("WARREN_DIST").unwrap_or(
-    @path.Path(@env.args()[0]).resolve().dirname().to_string(),
-  )
+  let dist = match @env.get_env_var("WARREN_DIST") {
+    Some(dist) => dist
+    None => @path.Path(@env.args()[0]).resolve().dirname().to_string()
+  }
   let assets = warren_assets()
   let dev = @env.get_env_var("WARREN_MODE") == Some("DEV")
   let client = if dev { @env.get_env_var("WARREN_CLIENT") } else { None }
@@ -31,9 +32,9 @@ async fn main {
     )
     if client is Some(client) {
       ctx.get("/", (_req, res) => {
-        let html = @fs.read_file(
+        let html = @fs.read_text(
           @path.Path(dist).join("index.html").to_string(),
-        ).text()
+        )
         let (head, tail) = html
           .split_once("</head>")
           .map_or((html, ""), parts => (parts.0.to_owned(), "</head>\{parts.1}"))

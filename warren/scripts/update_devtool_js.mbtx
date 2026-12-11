@@ -1,8 +1,8 @@
 ----
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
 }
 ----
@@ -81,7 +81,7 @@ async fn run_warren_build(root : String) -> Unit {
     ],
     cwd=root,
     inherit_env=true,
-  )
+  ).exit_code
   guard code == 0 else {
     abort("`warren -C devtool build --browser-entry .` failed with exit code \{code}")
   }
@@ -89,11 +89,7 @@ async fn run_warren_build(root : String) -> Unit {
 
 async fn clean_dist(root : String) -> Unit {
   let dist_dir = join_path(root, "devtool/dist")
-  if @fs.exists(dist_dir) {
-    @fs.rmdir(dist_dir, recursive=true) catch {
-      _ => @fs.remove(dist_dir)
-    }
-  }
+  @fs.remove(dist_dir, recursive=true, allow_missing=true)
 }
 
 ///|
@@ -138,9 +134,9 @@ async fn main {
   guard @fs.exists(css_path) else {
     abort("Expected build output was not found: \{css_path}")
   }
-  let js = @fs.read_file(js_path).text()
-  let css = @fs.read_file(css_path).text()
-  @fs.write_file(
+  let js = @fs.read_text(js_path)
+  let css = @fs.read_text(css_path)
+  @fs.write_text(
     target_path,
     render_embedded_mbt(js, css),
     create_mode=CreateOrTruncate,
