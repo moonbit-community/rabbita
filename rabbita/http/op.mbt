@@ -173,8 +173,12 @@ fn settle_request_headers() -> @async_http.Headers {
 // The response callback receives success/failure as data.
 #warnings("-result_error_return")
 fn decode_json(response_body : Bytes) -> Result[Json, HttpError] {
-  try @json.parse(@utf8.decode(response_body[:])) catch {
-    @utf8.Malformed(_) => Err(RequestError("Malformed UTF-8 response body"))
+  let text = try @utf8.decode(response_body[:]) catch {
+    _ => return Err(RequestError("Malformed UTF-8 response body"))
+  } noraise {
+    text => text
+  }
+  try @json.parse(text) catch {
     error => Err(RequestError(error.to_string()))
   } noraise {
     json => Ok(json)
@@ -186,7 +190,7 @@ fn decode_json(response_body : Bytes) -> Result[Json, HttpError] {
 #warnings("-result_error_return")
 fn decode_text(response_body : Bytes) -> Result[String, HttpError] {
   try @utf8.decode(response_body[:]) catch {
-    Malformed(_) => Err(RequestError("Malformed UTF-8 response body"))
+    _ => Err(RequestError("Malformed UTF-8 response body"))
   } noraise {
     text => Ok(text)
   }
