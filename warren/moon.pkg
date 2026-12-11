@@ -1,8 +1,8 @@
 import {
   "moonbit-community/evol-minifier" @minifier,
-  "moonbitlang/async/fs",
-  "moonbitlang/async/process",
-  "moonbitlang/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async",
   "moonbitlang/core/argparse",
   "moonbitlang/core/env",
   "moonbitlang/core/json",

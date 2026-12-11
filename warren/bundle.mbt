@@ -79,7 +79,7 @@ async fn render_bundle_assets(dir : SourcePath) -> String {
       match @fs.kind(source_path_to_string(file), follow_symlink=false) {
         Directory => append_files(file, key)
         Regular => {
-          let bytes = @fs.read_file(source_path_to_string(file)).binary()
+          let bytes = @fs.read_binary(source_path_to_string(file))
           out.write_string(
             "    \{key.escape()}: \{bundle_bytes_expression(bytes)},\n",
           )
@@ -106,7 +106,7 @@ async fn build_bundle_server(
   // recoverable backup. Restore it before the caller publishes the executable.
   @fs.rename(stub, backup, replace=false)
   defer @async.protect_from_cancel(() => @fs.rename(backup, stub, replace=true))
-  @fs.write_file(stub, source, create_mode=CreateOrTruncate, permission=0o644)
+  @fs.write_text(stub, source, create_mode=CreateOrTruncate, permission=0o644)
   run_build_only(root, entry, "native", true, target_dir~)
 }
 
@@ -118,7 +118,7 @@ async fn build_bundle(
 ) -> Unit {
   validate_bundle(layout, target)
   let temp_string = @fs.tmpdir(prefix="warren-bundle")
-  defer @fs.rmdir(temp_string, recursive=true)
+  defer @fs.remove(temp_string, recursive=true)
   let temp = SourcePath::new(temp_string)
   // Keep generated server artifacts under the same success/failure cleanup.
   let target_dir = temp.join("build")
@@ -137,7 +137,7 @@ async fn build_bundle(
     ignore(copy_server_artifact(artifact, dist, Native))
   } else {
     let entry = temp.join("server.mbtx")
-    @fs.write_file(
+    @fs.write_text(
       source_path_to_string(entry),
       bundle_server_source + "\n" + source,
       create_mode=CreateOrTruncate,

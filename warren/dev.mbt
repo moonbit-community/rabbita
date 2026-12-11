@@ -16,7 +16,7 @@ struct RunningServer {
 
 ///|
 async fn artifact_digest(path : SourcePath) -> ArtifactDigest {
-  let bytes = @fs.read_file(source_path_to_string(path)).binary()
+  let bytes = @fs.read_binary(source_path_to_string(path))
   { hash: bytes.hash(), length: bytes.length(), }
 }
 
@@ -74,7 +74,7 @@ async fn publish_browser_static(
   vfs.mount("/", DirectoryMapping(static_dir))
   let index = static_dir.join("index.html")
   let app_html = if @fs.exists(source_path_to_string(index)) {
-    @fs.read_file(source_path_to_string(index)).text()
+    @fs.read_text(source_path_to_string(index))
   } else {
     app_html_template
   }
@@ -153,19 +153,9 @@ fn process_is_running(process : @process.Process) -> Bool {
 async fn stop_server(server : RunningServer?) -> Unit {
   if server is Some(server) {
     if process_is_running(server.process) {
-      // `Process::cancel()` cancels its monitoring task, so a following
-      // `wait()` raises `Cancelled` even after the child has terminated.
-      // Run the same graceful handler separately and keep waiting for the OS
-      // process; once it exits, this group cancels the pending forced kill.
-      @async.with_task_group <| group => {
-        group.spawn_bg(no_wait=true, () => {
-          @process.graceful_cancel(timeout=5000)(server.process.pid)
-        })
-        ignore(server.process.wait())
-      }
-    } else {
-      ignore(server.process.wait())
+      server.process.cancel()
     }
+    ignore(server.process.wait())
   }
 }
 
@@ -208,7 +198,7 @@ fn dev_server_environment(
 
 ///|
 async fn start_server(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   layout : ProjectLayout,
   target : ServerTarget,
   run_dir : SourcePath,
