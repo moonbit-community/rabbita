@@ -1,8 +1,8 @@
 ----
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }
@@ -130,9 +130,9 @@ async fn ensure_parent(path : String) -> Unit raise {
 ///|
 async fn copy_file(source : String, target : String) -> Unit raise {
   ensure_parent(target)
-  @fs.write_file(
+  @fs.write_binary(
     target,
-    @fs.read_file(source),
+    @fs.read_binary(source),
     create_mode=CreateOrTruncate,
     permission=0o644,
   )
@@ -161,7 +161,7 @@ async fn package_graph_path() -> String? {
 
 ///|
 async fn run_command(command : String, args : Array[String], label : String) -> Unit raise {
-  let code = @process.run(command, args, inherit_env=true)
+  let code = @process.run(command, args, inherit_env=true).exit_code
   if code != 0 {
     abort("\{label} failed with exit code \{code}")
   }
@@ -173,7 +173,7 @@ async fn ensure_package_graph() -> String raise {
     env_or("MOON_BIN", default_moon_bin),
     ["check", "--target", "js"],
     inherit_env=true,
-  )
+  ).exit_code
   if code != 0 {
     abort("moon check failed with exit code \{code}")
   }
@@ -196,7 +196,7 @@ async fn download_moonc_worker() -> Unit raise {
   )
 
   let metadata : NpmPackageMetadata = @json.from_json(
-    @json.parse(@fs.read_file(metadata_path).text()),
+    @json.parse(@fs.read_text(metadata_path)),
   )
   if metadata.dist.tarball == "" {
     abort("moonbit moonc-worker package metadata did not include dist.tarball")
@@ -427,7 +427,7 @@ async fn prepare_core_assets(core_bundle_root : String, bundle_target : String) 
 async fn collect_playground_packages(
   package_graph : String,
 ) -> Array[PackageAsset] raise {
-  let parsed = @json.parse(@fs.read_file(package_graph).text())
+  let parsed = @json.parse(@fs.read_text(package_graph))
   let root = json_object(parsed)
   let package_values = json_array(field(root, "packages"))
   let selected_ids : Array[String] = []
@@ -435,7 +435,10 @@ async fn collect_playground_packages(
 
   for pkg_value in package_values {
     let pkg = json_object(pkg_value)
-    if string_field(pkg, "root") == "moonbit-community/rabbita" {
+    if string_field(pkg, "root") == "moonbit-community/rabbita" &&
+      pkg.get("supported-targets").map_or(true, targets => {
+        json_array(targets).iter().any(target => json_string(target) == "Js")
+      }) {
       let id = package_id(pkg)
       selected_ids.push(id)
       pending_ids.push(id)
@@ -519,10 +522,10 @@ async fn copy_repo_example_asset(path : String) -> Unit raise {
 ///|
 async fn copy_repo_examples() -> Unit raise {
   if @fs.exists("public/repo-examples") {
-    @fs.rmdir("public/repo-examples", recursive=true)
+    @fs.remove("public/repo-examples", recursive=true)
   }
   let manifest : ExampleManifest = @json.from_json(
-    @json.parse(@fs.read_file("public/examples.json").text()),
+    @json.parse(@fs.read_text("public/examples.json")),
   )
   for example in manifest.examples {
     for source in example.sources {
@@ -541,7 +544,7 @@ async fn main raise {
     @fs.mkdir("public", permission=0o755, recursive=true)
   }
   if @fs.exists("public/moonbit-assets") {
-    @fs.rmdir("public/moonbit-assets", recursive=true)
+    @fs.remove("public/moonbit-assets", recursive=true)
   }
   @fs.mkdir("public/moonbit-assets", permission=0o755, recursive=true)
   if !@fs.exists("public/vendor") {
@@ -573,7 +576,7 @@ async fn main raise {
     core_interfaces,
     packages,
   )
-  @fs.write_file(
+  @fs.write_text(
     "public/moonbit-assets/manifest.json",
     manifest,
     create_mode=CreateOrTruncate,
