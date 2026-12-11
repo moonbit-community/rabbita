@@ -20,7 +20,7 @@ pub fn MooncakesPath::to_string(s : Self) -> String {
 
 ///|
 pub fn MooncakesPath::join(a : Self, b : String) -> Self {
-  Path::join(a.0, b).0
+  @p.Path(a.0).join(@p.Path(b)).0
 }
 
 ///|
