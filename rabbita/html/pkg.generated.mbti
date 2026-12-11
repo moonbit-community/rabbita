@@ -6,6 +6,7 @@ import {
   "moonbit-community/rabbita/common",
   "moonbit-community/rabbita/dom",
   "moonbit-community/rabbita/internal/vdom",
+  "moonbit-community/rabbita/variant",
   "moonbitlang/core/immut/vector",
   "moonbitlang/core/list",
 }
@@ -155,7 +156,7 @@ pub fn[C : IsChildren] meter(style? : Array[String], id? : String, class? : Stri
 
 pub fn[C : IsChildren] nav(style? : Array[String], id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
 
-pub fn[C : IsChildren] node(String, Attrs, C) -> Html
+pub fn[C : IsChildren] node(String, Attrs, C, namespace_uri? : String) -> Html
 
 pub fn[C : IsChildren] noscript(style? : Array[String], id? : String, class? : String, title? : String, hidden? : Bool, attrs? : Attrs, C) -> Html
 
@@ -415,6 +416,7 @@ pub fn Attrs::muted(Self, Bool) -> Self
 pub fn Attrs::name(Self, String) -> Self
 pub fn Attrs::nonce(Self, String) -> Self
 pub fn Attrs::novalidate(Self, Bool) -> Self
+pub fn Attrs::on(Self, String, (@dom.Event) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_beforeinput(Self, (@dom.InputEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_blur(Self, (@dom.FocusEvent) -> @cmd.Cmd) -> Self
 pub fn Attrs::on_change(Self, (@dom.Event) -> @cmd.Cmd) -> Self
@@ -463,6 +465,7 @@ pub fn Attrs::playsinline(Self, Bool) -> Self
 pub fn Attrs::popover(Self, String) -> Self
 pub fn Attrs::poster(Self, String) -> Self
 pub fn Attrs::preload(Self, String) -> Self
+pub fn Attrs::property(Self, String, @variant.Variant) -> Self
 pub fn Attrs::readonly_(Self, Bool) -> Self
 pub fn Attrs::referrerpolicy(Self, String) -> Self
 pub fn Attrs::rel(Self, String) -> Self
