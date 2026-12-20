@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub fn server_side_render(() -> VNode, include_doctype? : Bool) -> String
+pub fn dom_event_count() -> Int32
 
-pub fn take_dom_event() -> Bool
+pub fn server_side_render(() -> VNode, include_doctype? : Bool) -> String
 
 // Errors
 

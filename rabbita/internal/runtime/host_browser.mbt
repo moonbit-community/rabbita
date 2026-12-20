@@ -19,6 +19,8 @@ struct BrowserHost {
   /// same value until a store it reads changes; `None` until the first
   /// diff.
   mut rendered : VNode?
+  /// `@vdom.dom_event_count()` when the document was last diffed.
+  mut diffed_events : Int32
   mut url_request : @cmd.Injector[String]
   mut url_changed : @cmd.Injector[String]
 }
@@ -36,6 +38,7 @@ pub fn BrowserHost::BrowserHost(
       graph_output: None,
       document: None,
       rendered: None,
+      diffed_events: 0,
       url_request: _ => @cmd.none,
       url_changed: _ => @cmd.none,
       paint_scheduled: false,
@@ -82,9 +85,10 @@ fn BrowserHost::request_frame(self : Self) -> Unit {
       // Commands that change no store still request a frame. Skip the
       // whole-document diff when the view is the one already rendered, unless
       // a DOM event may have moved live state the diff would restore.
-      let dom_event = @vdom.take_dom_event()
-      if dom_event ||
+      let events = @vdom.dom_event_count()
+      if events != self.diffed_events ||
         !(self.rendered is Some(rendered) && physical_equal(rendered, vnode)) {
+        self.diffed_events = events
         document.update(vnode, self)
         self.rendered = Some(vnode)
       }
