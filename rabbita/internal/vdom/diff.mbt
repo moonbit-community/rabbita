@@ -349,6 +349,7 @@ pub fn VDom::initialize_with_hydration(
 #cfg(target="js")
 fn new_captured_link_listener(scheduler : &Scheduler) -> @dom.Listener {
   event => {
+    dom_events.val += 1
     if event.to_mouse_event() is Some(mouse_event) &&
       !(mouse_event.get_meta_key() || mouse_event.get_ctrl_key()) {
       event.prevent_default()
