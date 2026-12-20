@@ -3,7 +3,7 @@
 struct VDom {
   mut inode : INode
   target_element : @dom.Element?
-  captured_link_listener : @dom.Listener
+  mount : Mount
 }
 
 ///|
@@ -17,6 +17,9 @@ pub struct VDom {
 priv struct IProps {
   props : Props
   slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]]
+  /// For a `<select>`: the `value` property it was last rendered with, shared
+  /// with its `change` listener.
+  select_value : Ref[@variant.Variant?]?
 }
 
 ///|
@@ -124,7 +127,7 @@ fn insert_props(
   tag : String,
   props : Props,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
 ) -> IProps {
   let { handlers, attrs, props: properties, styles, } = props
   let slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]] = Map([])
@@ -134,7 +137,7 @@ fn insert_props(
     slots[event] = slot
   }
   if is_captured_link_tag(tag) {
-    element.add_event_listener("click", captured_link_listener)
+    element.add_event_listener("click", mount.captured_link_listener)
   }
   for name, value in attrs {
     element.set_attribute(name, value)
@@ -152,24 +155,17 @@ fn insert_props(
   for name, value in styles {
     sheet.set_property(name, value)
   }
-  { props, slots, }
+  let select_value = if tag == "select" {
+    let value = Ref(properties.get("value"))
+    element.add_event_listener("change", _ => {
+      mount.changed_selects.push({ element, value, })
+    })
+    Some(value)
+  } else {
+    None
+  }
+  { props, slots, select_value, }
 }
-
-///|
-/// A mounted `<select>` with a `value` property and the value it was last
-/// rendered with.
-#cfg(target="js")
-priv struct ControlledSelect {
-  element : @dom.Element
-  mut value : @variant.Variant
-}
-
-///|
-/// Every mounted controlled `<select>`, across documents. The browser changes
-/// a select's value on user input without consulting the view, so the value is
-/// restored at the end of each frame, whether or not the frame diffed.
-#cfg(target="js")
-let controlled_selects : Array[ControlledSelect] = []
 
 ///|
 #cfg(target="js")
@@ -178,45 +174,12 @@ fn reapply_child_sensitive_properties(
   tag : String,
   props : Props,
 ) -> Unit {
-  guard tag == "select" else { return }
   // Adding <option> children resets a <select>'s value to its first selected
   // option. Reapply the controlled property after child reconciliation so the
   // public value contract wins on initial mount and when options change.
-  let index = controlled_selects.search_by(entry => {
-    physical_equal(entry.element, element)
-  })
-  match (props.props.get("value"), index) {
-    (Some(value), Some(index)) => {
-      controlled_selects[index].value = value
-      element.set_property("value", variant_to_js_value(value))
-    }
-    (Some(value), None) => {
-      controlled_selects.push({ element, value, })
-      element.set_property("value", variant_to_js_value(value))
-    }
-    (None, Some(index)) => controlled_selects.remove(index) |> ignore
-    (None, None) => ()
+  if tag == "select" && props.props.get("value") is Some(value) {
+    element.set_property("value", variant_to_js_value(value))
   }
-}
-
-///|
-/// Restore every mounted controlled `<select>` to the value it was last
-/// rendered with, and forget selects that have left the document. A host calls
-/// this at the end of each frame, so a change the model did not accept is
-/// undone even when the frame skipped the diff.
-#cfg(target="js")
-pub fn reapply_controlled_selects() -> Unit {
-  controlled_selects.retain(entry => {
-    guard entry.element.get_is_connected() else { return false }
-    entry.element.set_property("value", variant_to_js_value(entry.value))
-    true
-  })
-}
-
-///|
-#cfg(not(target="js"))
-pub fn reapply_controlled_selects() -> Unit {
-  ()
 }
 
 ///|
@@ -225,7 +188,7 @@ fn insert_children(
   node : @dom.Node,
   children : Children[VNode],
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
 ) -> Children[INode] {
   match children {
     RawHtml(html) => {
@@ -233,20 +196,11 @@ fn insert_children(
       RawHtml(html)
     }
     Array(children) =>
-      Array(
-        children.map(child => {
-          child.insert(scheduler, captured_link_listener, node, null())
-        }),
-      )
+      Array(children.map(child => child.insert(scheduler, mount, node, null())))
     Map(children) => {
       let mounted : Map[String, INode] = Map([])
       for key, child in children {
-        mounted[key] = child.insert(
-          scheduler,
-          captured_link_listener,
-          node,
-          null(),
-        )
+        mounted[key] = child.insert(scheduler, mount, node, null())
       }
       Map(mounted)
     }
@@ -258,7 +212,7 @@ fn insert_children(
 fn VNode::insert(
   self : Self,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   before : @js.Nullable[@dom.Node],
 ) -> INode {
@@ -269,9 +223,7 @@ fn VNode::insert(
       Text(text, text_node)
     }
     Thunk(hash, render) => {
-      let node = render().insert(
-        scheduler, captured_link_listener, parent, before,
-      )
+      let node = render().insert(scheduler, mount, parent, before)
       Thunk(hash, node)
     }
     Frag(children) => {
@@ -281,12 +233,7 @@ fn VNode::insert(
       let end = document.create_comment(FRAGMENT_END_MARKER)
       fragment.append_child(start.as_node())
       let children = children.map(child => {
-        child.insert(
-          scheduler,
-          captured_link_listener,
-          fragment.as_node(),
-          null(),
-        )
+        child.insert(scheduler, mount, fragment.as_node(), null())
       })
       fragment.append_child(end.as_node())
       parent.insert_before(fragment.as_node(), before)
@@ -300,14 +247,12 @@ fn VNode::insert(
         Some(namespace_uri) =>
           document.create_element_ns(namespace_uri, rendered_tag)
       }
-      let props = insert_props(
-        element, tag, props, scheduler, captured_link_listener,
-      )
+      let props = insert_props(element, tag, props, scheduler, mount)
       let node = element.as_node()
       let children : Children[INode] = if is_html_void_element(tag) {
         Array([])
       } else {
-        insert_children(node, children, scheduler, captured_link_listener)
+        insert_children(node, children, scheduler, mount)
       }
       reapply_child_sensitive_properties(element, tag, props.props)
       parent.insert_before(node, before)
@@ -370,7 +315,7 @@ pub fn VDom::update(self : Self, root : VNode, scheduler : &Scheduler) -> Unit {
     root,
     scheduler,
     container?=self.target_element,
-    captured_link_listener=self.captured_link_listener,
+    mount=self.mount,
   )
 }
 
@@ -386,9 +331,61 @@ pub fn VDom::initialize_with_hydration(
   vnode : VNode,
   scheduler : &Scheduler,
 ) -> VDom {
-  let captured_link_listener = new_captured_link_listener(scheduler)
-  let inode = hydrate_root(vnode, scheduler, captured_link_listener)
-  { inode, captured_link_listener, target_element: None, }
+  let mount = Mount::new(scheduler)
+  let inode = hydrate_root(vnode, scheduler, mount)
+  { inode, mount, target_element: None, }
+}
+
+///|
+/// A `<select>` the user changed, and the `value` property it was last
+/// rendered with, if it has one.
+#cfg(target="js")
+priv struct ChangedSelect {
+  element : @dom.Element
+  value : Ref[@variant.Variant?]
+}
+
+///|
+/// State shared by every element of one document.
+#cfg(target="js")
+priv struct Mount {
+  captured_link_listener : @dom.Listener
+  /// Selects that fired `change` since the document's last frame.
+  changed_selects : Array[ChangedSelect]
+}
+
+///|
+#cfg(target="js")
+fn Mount::new(scheduler : &Scheduler) -> Mount {
+  {
+    captured_link_listener: new_captured_link_listener(scheduler),
+    changed_selects: [],
+  }
+}
+
+///|
+/// Restore each `<select>` the user changed since the last frame to the
+/// `value` property it was last rendered with.
+///
+/// The browser changes a select's value on user input without consulting the
+/// view. A diff restores it, but a frame whose view is unchanged skips the
+/// diff, so a host calls this at the end of every frame: a change the model
+/// rejected is undone either way. Only selects that fired `change` are
+/// touched, and only for this document.
+#cfg(target="js")
+pub fn VDom::restore_changed_selects(self : Self) -> Unit {
+  for select in self.mount.changed_selects {
+    if select.value.val is Some(value) {
+      select.element.set_property("value", variant_to_js_value(value))
+    }
+  }
+  self.mount.changed_selects.clear()
+}
+
+///|
+#cfg(not(target="js"))
+pub fn VDom::restore_changed_selects(_ : Self) -> Unit {
+  ()
 }
 
 ///|
@@ -417,19 +414,14 @@ pub fn VDom::initialize(
   scheduler : &Scheduler,
   target_element_id? : String,
 ) -> VDom {
-  let captured_link_listener = new_captured_link_listener(scheduler)
+  let mount = Mount::new(scheduler)
   match (target_element_id, vnode) {
     (Some(id), vnode) => {
       let container = @dom.document().get_element_by_id(id).unwrap()
       // Clear any existing DOM so mounting does not append beside stale content.
       container.set_inner_html("")
-      let inode = vnode.insert(
-        scheduler,
-        captured_link_listener,
-        container.as_node(),
-        null(),
-      )
-      VDom::{ target_element: Some(container), inode, captured_link_listener, }
+      let inode = vnode.insert(scheduler, mount, container.as_node(), null())
+      VDom::{ target_element: Some(container), inode, mount, }
     }
     (
       None,
@@ -447,35 +439,29 @@ pub fn VDom::initialize(
     ) => {
       let head = {
         let element = @dom.document().get_head().unwrap().as_element()
-        let props = insert_props(
-          element, "head", head_props, scheduler, captured_link_listener,
-        )
+        let props = insert_props(element, "head", head_props, scheduler, mount)
         let children = insert_children(
           element.as_node(),
           head_children,
           scheduler,
-          captured_link_listener,
+          mount,
         )
         INode::Elem("head", props, children, namespace_uri=None, element)
       }
       let body = {
         let element = @dom.document().get_body().unwrap().as_element()
-        let props = insert_props(
-          element, "body", body_props, scheduler, captured_link_listener,
-        )
+        let props = insert_props(element, "body", body_props, scheduler, mount)
         let children = insert_children(
           element.as_node(),
           body_children,
           scheduler,
-          captured_link_listener,
+          mount,
         )
         INode::Elem("body", props, children, namespace_uri=None, element)
       }
 
       let html = @dom.document().get_document_element().unwrap()
-      let props = insert_props(
-        html, "html", props, scheduler, captured_link_listener,
-      )
+      let props = insert_props(html, "html", props, scheduler, mount)
       let inode = INode::Elem(
         "html",
         props,
@@ -483,7 +469,7 @@ pub fn VDom::initialize(
         html,
         namespace_uri=None,
       )
-      VDom::{ target_element: None, inode, captured_link_listener, }
+      VDom::{ target_element: None, inode, mount, }
     }
     // VDom root invariant: the root must be either a `(Some(id), _)` or a 
     // `(None, Elem("html", _, Array([Elem("head", ..), Elem("body", ..)]), ..)`
@@ -509,7 +495,7 @@ fn diff_document(
   new : VNode,
   scheduler : &Scheduler,
   container? : @dom.Element,
-  captured_link_listener~ : @dom.Listener,
+  mount~ : Mount,
 ) -> INode {
   match (container, old, new) {
     (
@@ -547,7 +533,7 @@ fn diff_document(
           old_head_children,
           new_head_children,
           scheduler,
-          captured_link_listener,
+          mount,
           head_element.as_node(),
           null(),
         )
@@ -561,7 +547,7 @@ fn diff_document(
           old_body_children,
           new_body_children,
           scheduler,
-          captured_link_listener,
+          mount,
           body_element.as_node(),
           null(),
         )
@@ -570,14 +556,7 @@ fn diff_document(
       Elem("html", props, Array([head, body]), html_element, namespace_uri=None)
     }
     (Some(container), old, new) =>
-      diff_node(
-        old,
-        new,
-        scheduler,
-        captured_link_listener,
-        container.as_node(),
-        null(),
-      )
+      diff_node(old, new, scheduler, mount, container.as_node(), null())
     // See VDom root invariant in `VDom::initialize`
     _ => panic()
   }
@@ -589,7 +568,7 @@ fn diff_node(
   old : INode,
   new : VNode,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   anchor : @js.Nullable[@dom.Node],
 ) -> INode {
@@ -600,14 +579,14 @@ fn diff_node(
     ) =>
       if tag1 != tag2 || ns1 != ns2 {
         old.remove(parent)
-        new.insert(scheduler, captured_link_listener, parent, anchor)
+        new.insert(scheduler, mount, parent, anchor)
       } else {
         let props = diff_props(props1, props2, scheduler, element)
         let children = diff_children(
           children1,
           children2,
           scheduler,
-          captured_link_listener,
+          mount,
           element.as_node(),
           null(),
         )
@@ -625,7 +604,7 @@ fn diff_node(
         Array(children1),
         Array(children2),
         scheduler,
-        captured_link_listener,
+        mount,
         parent,
         nullable(end.as_node()),
       )
@@ -637,14 +616,12 @@ fn diff_node(
         old
       } else {
         let vnode = render()
-        let node = diff_node(
-          node, vnode, scheduler, captured_link_listener, parent, anchor,
-        )
+        let node = diff_node(node, vnode, scheduler, mount, parent, anchor)
         Thunk(hash2, node)
       }
     (_, _) => {
       old.remove(parent)
-      new.insert(scheduler, captured_link_listener, parent, anchor)
+      new.insert(scheduler, mount, parent, anchor)
     }
   }
 }
@@ -726,7 +703,10 @@ fn diff_props(
       stylesheet.set_property(key, value2)
     }
   }
-  { props: new, slots, }
+  if old.select_value is Some(value) {
+    value.val = new.props.get("value")
+  }
+  { props: new, slots, select_value: old.select_value, }
 }
 
 ///|
@@ -735,7 +715,7 @@ fn diff_children(
   old : Children[INode],
   new : Children[VNode],
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   anchor : @js.Nullable[@dom.Node],
 ) -> Children[INode] {
@@ -752,9 +732,7 @@ fn diff_children(
         new_length
       } else {
         for index in new_length>..old_length {
-          let node = new[index].insert(
-            scheduler, captured_link_listener, parent, before,
-          )
+          let node = new[index].insert(scheduler, mount, parent, before)
           acc.push(node)
           before = nullable(node.start())
         }
@@ -765,7 +743,7 @@ fn diff_children(
           old[index],
           new[index],
           scheduler,
-          captured_link_listener,
+          mount,
           parent,
           before,
         )
@@ -786,13 +764,11 @@ fn diff_children(
       for index in order.length()>..0 {
         let (key, vnode) = order[index]
         let node = if old.get(key) is Some(node) {
-          let node = diff_node(
-            node, vnode, scheduler, captured_link_listener, parent, before,
-          )
+          let node = diff_node(node, vnode, scheduler, mount, parent, before)
           node.relocate(parent, before)
           node
         } else {
-          vnode.insert(scheduler, captured_link_listener, parent, before)
+          vnode.insert(scheduler, mount, parent, before)
         }
         reversed.push((key, node))
         before = nullable(node.start())
@@ -811,9 +787,7 @@ fn diff_children(
     }
     (_, _) => {
       parent.to_element().unwrap().set_inner_html("")
-      new.map(child => {
-        child.insert(scheduler, captured_link_listener, parent, null())
-      })
+      new.map(child => child.insert(scheduler, mount, parent, null()))
     }
   }
 }

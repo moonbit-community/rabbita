@@ -100,14 +100,14 @@ fn find_hydratable(
 fn recover_mismatch(
   vnode : VNode,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   current : @dom.Node?,
   boundary : @dom.Node?,
 ) -> (INode, @dom.Node?) {
   let inode = vnode.insert(
     scheduler,
-    captured_link_listener,
+    mount,
     parent,
     @js.Nullable::from_option(current),
   )
@@ -144,12 +144,10 @@ fn hydrate_existing_element(
   namespace_uri : String?,
   element : @dom.Element,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   allow_skip_children~ : Bool,
 ) -> INode {
-  let mounted_props = insert_props(
-    element, tag, props, scheduler, captured_link_listener,
-  )
+  let mounted_props = insert_props(element, tag, props, scheduler, mount)
   let has_raw_children = props.props.contains("innerHTML") ||
     props.props.contains("textContent")
   let mounted_children = if is_html_void_element(tag) || has_raw_children {
@@ -159,7 +157,7 @@ fn hydrate_existing_element(
       children,
       element.as_node().get_first_child(),
       scheduler,
-      captured_link_listener,
+      mount,
       element.as_node(),
       boundary=None,
       allow_skip=allow_skip_children,
@@ -178,7 +176,7 @@ fn hydrate_existing_element(
 fn hydrate_fragment(
   children : Array[VNode],
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   current : @dom.Node?,
   boundary~ : @dom.Node?,
@@ -226,7 +224,7 @@ fn hydrate_fragment(
       Array(children),
       start.get_next_sibling().to_option(),
       scheduler,
-      captured_link_listener,
+      mount,
       parent,
       boundary=child_boundary,
       allow_skip~,
@@ -247,7 +245,7 @@ fn hydrate_fragment(
     recover_mismatch(
       Frag(children),
       scheduler,
-      captured_link_listener,
+      mount,
       parent,
       current,
       boundary,
@@ -260,7 +258,7 @@ fn hydrate_fragment(
 fn hydrate_node(
   vnode : VNode,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   current : @dom.Node?,
   boundary~ : @dom.Node?,
@@ -271,7 +269,7 @@ fn hydrate_node(
       let (inode, next) = hydrate_node(
         render(),
         scheduler,
-        captured_link_listener,
+        mount,
         parent,
         current,
         boundary~,
@@ -283,7 +281,7 @@ fn hydrate_node(
       hydrate_fragment(
         children,
         scheduler,
-        captured_link_listener,
+        mount,
         parent,
         current,
         boundary~,
@@ -299,9 +297,7 @@ fn hydrate_node(
           node.get_next_sibling().to_option(),
         )
       } else {
-        recover_mismatch(
-          vnode, scheduler, captured_link_listener, parent, current, boundary,
-        )
+        recover_mismatch(vnode, scheduler, mount, parent, current, boundary)
       }
     Elem(tag, props, children, namespace_uri~) =>
       if find_hydratable(vnode, current, boundary, allow_skip~) is Some(node) &&
@@ -313,14 +309,12 @@ fn hydrate_node(
           namespace_uri,
           element,
           scheduler,
-          captured_link_listener,
+          mount,
           allow_skip_children=false,
         )
         (inode, node.get_next_sibling().to_option())
       } else {
-        recover_mismatch(
-          vnode, scheduler, captured_link_listener, parent, current, boundary,
-        )
+        recover_mismatch(vnode, scheduler, mount, parent, current, boundary)
       }
   }
 }
@@ -331,7 +325,7 @@ fn hydrate_children(
   children : Children[VNode],
   current : @dom.Node?,
   scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
+  mount : Mount,
   parent : @dom.Node,
   boundary~ : @dom.Node?,
   allow_skip~ : Bool,
@@ -348,7 +342,7 @@ fn hydrate_children(
         let (inode, next) = hydrate_node(
           child,
           scheduler,
-          captured_link_listener,
+          mount,
           parent,
           current,
           boundary~,
@@ -365,7 +359,7 @@ fn hydrate_children(
         let (inode, next) = hydrate_node(
           child,
           scheduler,
-          captured_link_listener,
+          mount,
           parent,
           current,
           boundary~,
@@ -381,11 +375,7 @@ fn hydrate_children(
 
 ///|
 #cfg(target="js")
-fn hydrate_root(
-  vnode : VNode,
-  scheduler : &Scheduler,
-  captured_link_listener : @dom.Listener,
-) -> INode {
+fn hydrate_root(vnode : VNode, scheduler : &Scheduler, mount : Mount) -> INode {
   match vnode {
     Elem(
       "html",
@@ -412,9 +402,7 @@ fn hydrate_root(
       let html = document.get_document_element().unwrap()
       let head_element = document.get_head().unwrap().as_element()
       let body_element = document.get_body().unwrap().as_element()
-      let html_props = insert_props(
-        html, "html", props, scheduler, captured_link_listener,
-      )
+      let html_props = insert_props(html, "html", props, scheduler, mount)
       let head = hydrate_existing_element(
         "head",
         head_props,
@@ -422,7 +410,7 @@ fn hydrate_root(
         head_namespace_uri,
         head_element,
         scheduler,
-        captured_link_listener,
+        mount,
         allow_skip_children=true,
       )
       let body = hydrate_existing_element(
@@ -432,7 +420,7 @@ fn hydrate_root(
         body_namespace_uri,
         body_element,
         scheduler,
-        captured_link_listener,
+        mount,
         allow_skip_children=true,
       )
       Elem("html", html_props, Array([head, body]), html, namespace_uri=None)

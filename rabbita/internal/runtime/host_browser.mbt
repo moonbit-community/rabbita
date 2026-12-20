@@ -80,14 +80,14 @@ fn BrowserHost::request_frame(self : Self) -> Unit {
       let output = self.graph_output.unwrap()
       let vnode = ambient_host.protect(self, () => output.read())
       // Commands that change no store still request a frame. Skip the
-      // whole-document diff when the view is the one already rendered: the
-      // diff compares views, so it would change nothing. Controlled selects
-      // are the one live state it restores regardless, so restore them here.
+      // whole-document diff when the view is the one already rendered. For
+      // DOM that only Rabbita mutates, the diff would change nothing except a
+      // controlled select the user changed, which is restored here instead.
       if !(self.rendered is Some(rendered) && physical_equal(rendered, vnode)) {
         document.update(vnode, self)
         self.rendered = Some(vnode)
       }
-      @vdom.reapply_controlled_selects()
+      document.restore_changed_selects()
     }
     self.paint_scheduled = false
     while self.after_render_queue.pop() is Some(f) {

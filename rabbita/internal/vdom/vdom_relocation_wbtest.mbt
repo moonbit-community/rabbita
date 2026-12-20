@@ -101,17 +101,8 @@ test "diffing unchanged keyed children does not reinsert DOM nodes" {
   )
 
   let scheduler = RelocationTestScheduler::{ }
-  let captured_link_listener : @dom.Listener = _ => ()
-  ignore(
-    diff_children(
-      old,
-      new,
-      scheduler,
-      captured_link_listener,
-      parent.as_node(),
-      null(),
-    ),
-  )
+  let mount = Mount::{ captured_link_listener: _ => (), changed_selects: [], }
+  ignore(diff_children(old, new, scheduler, mount, parent.as_node(), null()))
 
   assert_eq(parent.get_attribute("data-insert-count"), Some("0"))
 }

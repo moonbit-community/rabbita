@@ -8,8 +8,6 @@ import {
 }
 
 // Values
-pub fn reapply_controlled_selects() -> Unit
-
 pub fn server_side_render(() -> VNode, include_doctype? : Bool) -> String
 
 // Errors
@@ -33,6 +31,7 @@ pub fn Props::new(Map[String, String], Map[String, @variant.Variant], Map[String
 type VDom
 pub fn VDom::initialize(VNode, &@cmd.Scheduler, target_element_id? : String) -> Self
 pub fn VDom::initialize_with_hydration(VNode, &@cmd.Scheduler) -> Self
+pub fn VDom::restore_changed_selects(Self) -> Unit
 pub fn VDom::to_string(Self) -> String
 pub fn VDom::update(Self, VNode, &@cmd.Scheduler) -> Unit
 
