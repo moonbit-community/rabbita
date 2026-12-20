@@ -11,6 +11,23 @@ pub enum VNode {
 }
 
 ///|
+/// Set when a DOM event reaches a handler of a rendered document. The event
+/// may have changed live DOM state that the next diff restores even when the
+/// view is unchanged: a controlled `<select>` value, or keyed children moved
+/// by the browser or a library.
+let dom_event_seen : Ref[Bool] = { val: false, }
+
+///|
+/// Whether a DOM event has reached a handler since the last call, clearing
+/// the mark. A host may skip diffing an unchanged view only when this is
+/// false.
+pub fn take_dom_event() -> Bool {
+  let seen = dom_event_seen.val
+  dom_event_seen.val = false
+  seen
+}
+
+///|
 pub impl Eq for VNode with fn equal(a, b) {
   physical_equal(a, b)
 }

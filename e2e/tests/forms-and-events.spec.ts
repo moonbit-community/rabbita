@@ -25,6 +25,14 @@ test('checkbox input and change reach the DOM event callbacks', async ({ page })
   await expect(page.locator('#change-value')).toHaveText('change: checkbox');
 });
 
+test('a controlled select returns to its model value when a change is rejected', async ({ page }) => {
+  await page.goto('/');
+  const size = page.getByLabel('Locked size');
+  await expect(size).toHaveValue('small');
+  await size.selectOption('large');
+  await expect(size).toHaveValue('small');
+});
+
 test('attributes and DOM properties are added, updated, and removed', async ({ page }) => {
   await page.goto('/');
 

@@ -76,6 +76,13 @@ fn app() -> Val[Html] {
           .on_input(_ => emit(InputChanged("checkbox")))
           .on_change(_ => emit(ChangeCommitted("checkbox"))),
       ),
+      label(for_="locked-select", "Locked size"),
+      select(
+        id="locked-select",
+        on_change=emit.map(_ => SizeRejected),
+        attrs=@html.Attrs::build().value_prop("small"),
+        [option(value="small", "Small"), option(value="large", "Large")],
+      ),
       button(attrs=composed_attrs, "Run composed handlers"),
       p(id="handler-a", "handler a: \{model.handler_a}"),
       p(id="handler-b", "handler b: \{model.handler_b}"),

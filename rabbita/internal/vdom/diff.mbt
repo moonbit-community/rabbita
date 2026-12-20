@@ -130,7 +130,10 @@ fn insert_props(
   let slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]] = Map([])
   for event, handler in handlers {
     let slot = Ref(handler)
-    element.add_event_listener(event, event => (slot.val)(event, scheduler))
+    element.add_event_listener(event, event => {
+      dom_event_seen.val = true
+      (slot.val)(event, scheduler)
+    })
     slots[event] = slot
   }
   if is_captured_link_tag(tag) {
@@ -619,7 +622,10 @@ fn diff_props(
       slot.val = handler
     } else {
       let slot = Ref(handler)
-      parent.add_event_listener(event, event => (slot.val)(event, scheduler))
+      parent.add_event_listener(event, event => {
+        dom_event_seen.val = true
+        (slot.val)(event, scheduler)
+      })
       slots[event] = slot
     }
   }

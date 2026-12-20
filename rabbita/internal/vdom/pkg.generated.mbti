@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/rabbita/internal/vdom"
 
 import {
@@ -9,6 +9,8 @@ import {
 
 // Values
 pub fn server_side_render(() -> VNode, include_doctype? : Bool) -> String
+
+pub fn take_dom_event() -> Bool
 
 // Errors
 
