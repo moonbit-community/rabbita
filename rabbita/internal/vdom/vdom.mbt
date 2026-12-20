@@ -11,10 +11,11 @@ pub enum VNode {
 }
 
 ///|
-/// Counts DOM events that reached a handler of a rendered document. Such an
-/// event may have changed live DOM state that the next diff restores even
-/// when the view is unchanged: a controlled `<select>` value, or keyed
-/// children moved by the browser or a library.
+/// Counts DOM events that reached a Rabbita listener of a rendered document.
+/// Such an event may leave live DOM state that the diff restores even when the
+/// view is unchanged: a `<select>` value the user changed, or keyed children
+/// that code reacting to the event moved. Frames with no such event and an
+/// unchanged view skip the diff.
 let dom_events : Ref[Int32] = { val: 0, }
 
 ///|
