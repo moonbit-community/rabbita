@@ -130,7 +130,10 @@ fn insert_props(
   let slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]] = Map([])
   for event, handler in handlers {
     let slot = Ref(handler)
-    element.add_event_listener(event, event => (slot.val)(event, scheduler))
+    element.add_event_listener(event, event => {
+      dom_events.val += 1
+      (slot.val)(event, scheduler)
+    })
     slots[event] = slot
   }
   if is_captured_link_tag(tag) {
@@ -346,6 +349,7 @@ pub fn VDom::initialize_with_hydration(
 #cfg(target="js")
 fn new_captured_link_listener(scheduler : &Scheduler) -> @dom.Listener {
   event => {
+    dom_events.val += 1
     if event.to_mouse_event() is Some(mouse_event) &&
       !(mouse_event.get_meta_key() || mouse_event.get_ctrl_key()) {
       event.prevent_default()
@@ -619,7 +623,10 @@ fn diff_props(
       slot.val = handler
     } else {
       let slot = Ref(handler)
-      parent.add_event_listener(event, event => (slot.val)(event, scheduler))
+      parent.add_event_listener(event, event => {
+        dom_events.val += 1
+        (slot.val)(event, scheduler)
+      })
       slots[event] = slot
     }
   }

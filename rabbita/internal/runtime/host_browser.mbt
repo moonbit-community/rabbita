@@ -15,6 +15,12 @@ struct BrowserHost {
   mut drain_scheduled : Bool
   mut paint_scheduled : Bool
   mut document : @vdom.VDom?
+  /// The view the document was last diffed against. The graph returns this
+  /// same value until a store it reads changes; `None` until the first
+  /// diff.
+  mut rendered : VNode?
+  /// `@vdom.dom_event_count()` when the document was last diffed.
+  mut diffed_events : Int32
   mut url_request : @cmd.Injector[String]
   mut url_changed : @cmd.Injector[String]
 }
@@ -31,6 +37,8 @@ pub fn BrowserHost::BrowserHost(
       task_queue: Queue([]),
       graph_output: None,
       document: None,
+      rendered: None,
+      diffed_events: 0,
       url_request: _ => @cmd.none,
       url_changed: _ => @cmd.none,
       paint_scheduled: false,
@@ -47,6 +55,7 @@ pub fn BrowserHost::BrowserHost(
   host.document = Some(
     @vdom.VDom::initialize(root, host, target_element_id?=element_id),
   )
+  host.rendered = Some(root)
   host.drain_scheduled = false
   host
 }
@@ -73,7 +82,16 @@ fn BrowserHost::request_frame(self : Self) -> Unit {
     if self.document is Some(document) {
       let output = self.graph_output.unwrap()
       let vnode = ambient_host.protect(self, () => output.read())
-      document.update(vnode, self)
+      // Commands that change no store still request a frame. Skip the
+      // whole-document diff when the view is the one already rendered, unless
+      // a DOM event may have moved live state the diff would restore.
+      let events = @vdom.dom_event_count()
+      if events != self.diffed_events ||
+        !(self.rendered is Some(rendered) && physical_equal(rendered, vnode)) {
+        self.diffed_events = events
+        document.update(vnode, self)
+        self.rendered = Some(vnode)
+      }
     }
     self.paint_scheduled = false
     while self.after_render_queue.pop() is Some(f) {
