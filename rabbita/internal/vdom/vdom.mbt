@@ -11,23 +11,6 @@ pub enum VNode {
 }
 
 ///|
-/// Counts DOM events that reached a Rabbita listener of a rendered document.
-/// Such an event may leave live DOM state that the diff restores even when the
-/// view is unchanged: a `<select>` value the user changed, or keyed children
-/// that code reacting to the event moved. Frames with no such event and an
-/// unchanged view skip the diff.
-let dom_events : Ref[Int32] = { val: 0, }
-
-///|
-/// The number of DOM events that have reached a handler so far. A host may
-/// skip diffing an unchanged view only while this equals the count it saw at
-/// its previous diff; each host keeps its own snapshot, so apps sharing a page
-/// do not consume each other's events.
-pub fn dom_event_count() -> Int32 {
-  dom_events.val
-}
-
-///|
 pub impl Eq for VNode with fn equal(a, b) {
   physical_equal(a, b)
 }

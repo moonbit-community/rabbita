@@ -130,10 +130,7 @@ fn insert_props(
   let slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]] = Map([])
   for event, handler in handlers {
     let slot = Ref(handler)
-    element.add_event_listener(event, event => {
-      dom_events.val += 1
-      (slot.val)(event, scheduler)
-    })
+    element.add_event_listener(event, event => (slot.val)(event, scheduler))
     slots[event] = slot
   }
   if is_captured_link_tag(tag) {
@@ -159,18 +156,67 @@ fn insert_props(
 }
 
 ///|
+/// A mounted `<select>` with a `value` property and the value it was last
+/// rendered with.
+#cfg(target="js")
+priv struct ControlledSelect {
+  element : @dom.Element
+  mut value : @variant.Variant
+}
+
+///|
+/// Every mounted controlled `<select>`, across documents. The browser changes
+/// a select's value on user input without consulting the view, so the value is
+/// restored at the end of each frame, whether or not the frame diffed.
+#cfg(target="js")
+let controlled_selects : Array[ControlledSelect] = []
+
+///|
 #cfg(target="js")
 fn reapply_child_sensitive_properties(
   element : @dom.Element,
   tag : String,
   props : Props,
 ) -> Unit {
+  guard tag == "select" else { return }
   // Adding <option> children resets a <select>'s value to its first selected
   // option. Reapply the controlled property after child reconciliation so the
   // public value contract wins on initial mount and when options change.
-  if tag == "select" && props.props.get("value") is Some(value) {
-    element.set_property("value", variant_to_js_value(value))
+  let index = controlled_selects.search_by(entry => {
+    physical_equal(entry.element, element)
+  })
+  match (props.props.get("value"), index) {
+    (Some(value), Some(index)) => {
+      controlled_selects[index].value = value
+      element.set_property("value", variant_to_js_value(value))
+    }
+    (Some(value), None) => {
+      controlled_selects.push({ element, value, })
+      element.set_property("value", variant_to_js_value(value))
+    }
+    (None, Some(index)) => controlled_selects.remove(index) |> ignore
+    (None, None) => ()
   }
+}
+
+///|
+/// Restore every mounted controlled `<select>` to the value it was last
+/// rendered with, and forget selects that have left the document. A host calls
+/// this at the end of each frame, so a change the model did not accept is
+/// undone even when the frame skipped the diff.
+#cfg(target="js")
+pub fn reapply_controlled_selects() -> Unit {
+  controlled_selects.retain(entry => {
+    guard entry.element.get_is_connected() else { return false }
+    entry.element.set_property("value", variant_to_js_value(entry.value))
+    true
+  })
+}
+
+///|
+#cfg(not(target="js"))
+pub fn reapply_controlled_selects() -> Unit {
+  ()
 }
 
 ///|
@@ -349,7 +395,6 @@ pub fn VDom::initialize_with_hydration(
 #cfg(target="js")
 fn new_captured_link_listener(scheduler : &Scheduler) -> @dom.Listener {
   event => {
-    dom_events.val += 1
     if event.to_mouse_event() is Some(mouse_event) &&
       !(mouse_event.get_meta_key() || mouse_event.get_ctrl_key()) {
       event.prevent_default()
@@ -623,10 +668,7 @@ fn diff_props(
       slot.val = handler
     } else {
       let slot = Ref(handler)
-      parent.add_event_listener(event, event => {
-        dom_events.val += 1
-        (slot.val)(event, scheduler)
-      })
+      parent.add_event_listener(event, event => (slot.val)(event, scheduler))
       slots[event] = slot
     }
   }
