@@ -29,6 +29,7 @@ priv enum Msg {
   ResetValue
   HandlerA
   HandlerB
+  SizeRejected
 }
 
 ///|
@@ -47,5 +48,7 @@ fn update(model : Model, message : Msg) -> Model {
     ResetValue => { ..model, text: "reset", }
     HandlerA => { ..model, handler_a: model.handler_a + 1, }
     HandlerB => { ..model, handler_b: model.handler_b + 1, }
+    // The model keeps its size, so the view stays the same value.
+    SizeRejected => model
   }
 }
