@@ -131,7 +131,7 @@ fn insert_props(
   for event, handler in handlers {
     let slot = Ref(handler)
     element.add_event_listener(event, event => {
-      dom_event_seen.val = true
+      dom_events.val += 1
       (slot.val)(event, scheduler)
     })
     slots[event] = slot
@@ -623,7 +623,7 @@ fn diff_props(
     } else {
       let slot = Ref(handler)
       parent.add_event_listener(event, event => {
-        dom_event_seen.val = true
+        dom_events.val += 1
         (slot.val)(event, scheduler)
       })
       slots[event] = slot

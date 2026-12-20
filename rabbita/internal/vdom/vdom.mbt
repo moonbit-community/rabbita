@@ -11,20 +11,19 @@ pub enum VNode {
 }
 
 ///|
-/// Set when a DOM event reaches a handler of a rendered document. The event
-/// may have changed live DOM state that the next diff restores even when the
-/// view is unchanged: a controlled `<select>` value, or keyed children moved
-/// by the browser or a library.
-let dom_event_seen : Ref[Bool] = { val: false, }
+/// Counts DOM events that reached a handler of a rendered document. Such an
+/// event may have changed live DOM state that the next diff restores even
+/// when the view is unchanged: a controlled `<select>` value, or keyed
+/// children moved by the browser or a library.
+let dom_events : Ref[Int32] = { val: 0, }
 
 ///|
-/// Whether a DOM event has reached a handler since the last call, clearing
-/// the mark. A host may skip diffing an unchanged view only when this is
-/// false.
-pub fn take_dom_event() -> Bool {
-  let seen = dom_event_seen.val
-  dom_event_seen.val = false
-  seen
+/// The number of DOM events that have reached a handler so far. A host may
+/// skip diffing an unchanged view only while this equals the count it saw at
+/// its previous diff; each host keeps its own snapshot, so apps sharing a page
+/// do not consume each other's events.
+pub fn dom_event_count() -> Int32 {
+  dom_events.val
 }
 
 ///|
