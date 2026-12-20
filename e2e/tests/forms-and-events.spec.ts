@@ -33,6 +33,22 @@ test('a controlled select returns to its model value when a change is rejected',
   await expect(size).toHaveValue('small');
 });
 
+test('a rejected select change is undone even when its handler stops propagation', async ({ page }) => {
+  await page.goto('/');
+  const size = page.getByLabel('Stubborn size');
+  await expect(size).toHaveValue('small');
+  await size.selectOption('large');
+  await expect(size).toHaveValue('small');
+});
+
+test('a controlled select returns to its model value after a native form reset', async ({ page }) => {
+  await page.goto('/');
+  const size = page.getByLabel('Reset size');
+  await expect(size).toHaveValue('large');
+  await page.getByRole('button', { name: 'Reset form' }).click();
+  await expect(size).toHaveValue('large');
+});
+
 test('attributes and DOM properties are added, updated, and removed', async ({ page }) => {
   await page.goto('/');
 

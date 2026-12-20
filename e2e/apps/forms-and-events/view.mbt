@@ -83,6 +83,30 @@ fn app() -> Val[Html] {
         attrs=@html.Attrs::build().value_prop("small"),
         [option(value="small", "Small"), option(value="large", "Large")],
       ),
+      label(for_="stubborn-select", "Stubborn size"),
+      select(
+        id="stubborn-select",
+        attrs=@html.Attrs::build()
+          .value_prop("small")
+          .on_change(event => {
+            // Hides the change from any later listener on the select.
+            event.stop_immediate_propagation()
+            emit(SizeRejected)
+          }),
+        [option(value="small", "Small"), option(value="large", "Large")],
+      ),
+      form(
+        attrs=@html.Attrs::build().on_reset(_ => emit(SizeRejected)),
+        [
+          label(for_="reset-select", "Reset size"),
+          select(
+            id="reset-select",
+            attrs=@html.Attrs::build().value_prop("large"),
+            [option(value="small", "Small"), option(value="large", "Large")],
+          ),
+          button(type_="reset", "Reset form"),
+        ],
+      ),
       button(attrs=composed_attrs, "Run composed handlers"),
       p(id="handler-a", "handler a: \{model.handler_a}"),
       p(id="handler-b", "handler b: \{model.handler_b}"),

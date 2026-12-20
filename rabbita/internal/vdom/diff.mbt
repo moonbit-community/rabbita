@@ -17,9 +17,8 @@ pub struct VDom {
 priv struct IProps {
   props : Props
   slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]]
-  /// For a `<select>`: the `value` property it was last rendered with, shared
-  /// with its `change` listener.
-  select_value : Ref[@variant.Variant?]?
+  /// For a `<select>`: the state its `change` listener shares with the diff.
+  select : SelectState?
 }
 
 ///|
@@ -130,6 +129,25 @@ fn insert_props(
   mount : Mount,
 ) -> IProps {
   let { handlers, attrs, props: properties, styles, } = props
+  // Rabbita's own listeners go first, so a handler that stops immediate
+  // propagation cannot hide user input from them.
+  let select = if tag == "select" {
+    let state = SelectState::{ value: properties.get("value"), pending: false, }
+    element.add_event_listener("change", _ => {
+      // A select without a `value` property is uncontrolled. One that gains
+      // the property in this frame changes the view, so the diff applies it.
+      if state.value is Some(_) && !state.pending {
+        state.pending = true
+        mount.changed_selects.push({ element, state, })
+      }
+    })
+    Some(state)
+  } else {
+    None
+  }
+  if tag == "form" {
+    element.add_event_listener("reset", _ => mount.form_reset = true)
+  }
   let slots : Map[String, Ref[(@dom.Event, &Scheduler) -> Unit]] = Map([])
   for event, handler in handlers {
     let slot = Ref(handler)
@@ -155,16 +173,7 @@ fn insert_props(
   for name, value in styles {
     sheet.set_property(name, value)
   }
-  let select_value = if tag == "select" {
-    let value = Ref(properties.get("value"))
-    element.add_event_listener("change", _ => {
-      mount.changed_selects.push({ element, value, })
-    })
-    Some(value)
-  } else {
-    None
-  }
-  { props, slots, select_value, }
+  { props, slots, select, }
 }
 
 ///|
@@ -177,6 +186,11 @@ fn reapply_child_sensitive_properties(
   // Adding <option> children resets a <select>'s value to its first selected
   // option. Reapply the controlled property after child reconciliation so the
   // public value contract wins on initial mount and when options change.
+  //
+  // This is the only write a diff of a view against itself makes to DOM that
+  // only Rabbita mutates. Hosts skip such diffs and rely on
+  // `VDom::restore_changed_selects` and `VDom::form_reset_pending` to cover
+  // it; another write of live state here must be covered the same way.
   if tag == "select" && props.props.get("value") is Some(value) {
     element.set_property("value", variant_to_js_value(value))
   }
@@ -310,6 +324,7 @@ fn[A] null() -> @js.Nullable[A] {
 ///|
 #cfg(target="js")
 pub fn VDom::update(self : Self, root : VNode, scheduler : &Scheduler) -> Unit {
+  self.mount.form_reset = false
   self.inode = diff_document(
     self.inode,
     root,
@@ -337,12 +352,21 @@ pub fn VDom::initialize_with_hydration(
 }
 
 ///|
-/// A `<select>` the user changed, and the `value` property it was last
-/// rendered with, if it has one.
+/// What a `<select>`'s `change` listener shares with the diff.
+#cfg(target="js")
+priv struct SelectState {
+  /// The `value` property the select was last rendered with, if any.
+  mut value : @variant.Variant?
+  /// Whether the select is in its document's `changed_selects`.
+  mut pending : Bool
+}
+
+///|
+/// A controlled `<select>` the user changed.
 #cfg(target="js")
 priv struct ChangedSelect {
   element : @dom.Element
-  value : Ref[@variant.Variant?]
+  state : SelectState
 }
 
 ///|
@@ -350,8 +374,11 @@ priv struct ChangedSelect {
 #cfg(target="js")
 priv struct Mount {
   captured_link_listener : @dom.Listener
-  /// Selects that fired `change` since the document's last frame.
-  changed_selects : Array[ChangedSelect]
+  /// Controlled selects that fired `change` since the document's last frame,
+  /// each once.
+  mut changed_selects : Array[ChangedSelect]
+  /// Whether a form of the document fired `reset` since its last diff.
+  mut form_reset : Bool
 }
 
 ///|
@@ -360,6 +387,7 @@ fn Mount::new(scheduler : &Scheduler) -> Mount {
   {
     captured_link_listener: new_captured_link_listener(scheduler),
     changed_selects: [],
+    form_reset: false,
   }
 }
 
@@ -374,12 +402,31 @@ fn Mount::new(scheduler : &Scheduler) -> Mount {
 /// touched, and only for this document.
 #cfg(target="js")
 pub fn VDom::restore_changed_selects(self : Self) -> Unit {
+  guard !self.mount.changed_selects.is_empty() else { return }
   for select in self.mount.changed_selects {
-    if select.value.val is Some(value) {
+    select.state.pending = false
+    if select.state.value is Some(value) {
       select.element.set_property("value", variant_to_js_value(value))
     }
   }
-  self.mount.changed_selects.clear()
+  // A new array, so the old one's storage stops referring to the elements.
+  self.mount.changed_selects = []
+}
+
+///|
+/// Whether a form of this document was reset since the document was last
+/// diffed. A reset sets form controls to their defaults without firing
+/// `change`, so a host must diff even an unchanged view to restore controlled
+/// selects.
+#cfg(target="js")
+pub fn VDom::form_reset_pending(self : Self) -> Bool {
+  self.mount.form_reset
+}
+
+///|
+#cfg(not(target="js"))
+pub fn VDom::form_reset_pending(_ : Self) -> Bool {
+  false
 }
 
 ///|
@@ -703,10 +750,10 @@ fn diff_props(
       stylesheet.set_property(key, value2)
     }
   }
-  if old.select_value is Some(value) {
-    value.val = new.props.get("value")
+  if old.select is Some(state) {
+    state.value = new.props.get("value")
   }
-  { props: new, slots, select_value: old.select_value, }
+  { props: new, slots, select: old.select, }
 }
 
 ///|
