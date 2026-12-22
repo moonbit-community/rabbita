@@ -8,7 +8,6 @@ import {
 #cfg(target="native")
 import {
   "moonbit-community/bundle",
-  "moonbitlang/core/env",
 }
 
 warnings = "-alert_experimental"
