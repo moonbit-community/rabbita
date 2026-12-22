@@ -5,7 +5,7 @@ let new_project_name_placeholder = "__WARREN_PROJECT_NAME__"
 let rabbita_version_placeholder = "__RABBITA_VERSION__"
 
 ///|
-let rabbita_version = "0.15.2"
+let rabbita_version = "0.20.0"
 
 ///|
 let default_new_project_template = "default"
@@ -50,7 +50,6 @@ let server_template_dir : TemplateEntry = Dir("", [
     Dir("server", [
       File("moon.pkg", templates.server.moon_pkg),
       File("main.mbt", templates.server.main_mbt),
-      File("warren_assets.mbt", templates.server.warren_assets_mbt),
     ]),
   ]),
   Dir("public", [

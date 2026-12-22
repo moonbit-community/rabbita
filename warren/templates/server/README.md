@@ -23,8 +23,8 @@ Run the executable emitted in `dist/`. The server defaults to
 The example API is available at `/api/hello`.
 
 Edit `cmd/browser/main.mbt` for the frontend and `cmd/server/main.mbt` for
-server routes. The resource integration is already wired up; no extra bundle
-setup is needed. Keep `cmd/server/warren_assets.mbt` in version control.
+server routes. The server reads files on demand from the ZIP embedded in the
+executable. In development or without a bundle, it serves files from disk.
 
 Direct `moon build --target native` also works. To serve frontend files when
 running the server from Moon's build directory, set `WARREN_DIST` to a directory

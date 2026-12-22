@@ -119,16 +119,14 @@ This packages static resources, not external libraries or other runtime data
 used by application code. Native executables target the build machine's OS
 and architecture.
 
-Files are encoded as MoonBit byte constants and served directly from
-memory. Large files use multiline `Bytes` literals to stay within compiler
-source-line limits without allocating and rebuilding their contents at startup.
-Their original bytes are preserved; resources are neither base64-encoded nor
-extracted at startup. The HTML still loads `/index.js` through its normal
-script URL. Symlinks and special files in public assets are rejected.
-The server's `warren_assets.mbt` must be a regular file, not a symlink.
+Use a native build of Warren for `--bundle`. Warren packages the files as a
+ZIP with `moonbit-community/bundle`. On Windows and Linux it appends the ZIP
+to the unsigned executable. On macOS it links the ZIP into a single-architecture
+Mach-O executable. Sign the final executable after bundling. Symlinks and
+special files in public assets are rejected.
 
 For a browser-only project (including `.mbtx`), Warren generates a small
-static HTTP server using Moonback 0.8.3's `from_assets()` middleware.
+static HTTP server using MoonBack's `from_reader()` middleware.
 It defaults to `127.0.0.1:4300`; use `WARREN_HOST` and `WARREN_PORT` to configure
 it at runtime. It supports GET/HEAD, MIME types, and directory `index.html`
 pages. Unknown paths return 404; there is no automatic SPA history fallback.
@@ -143,35 +141,29 @@ warren build --bundle
 ```
 
 The server template includes `cmd/browser`, a Moonback server in `cmd/server`,
-and `public/`. It already provides the resource entry and connects it to
-`from_assets()`, so no manual asset setup is needed. Ordinary Moon builds use
-the included resource stub; Warren supplies the embedded resources for bundle
-builds. Keep the generated source files in version control.
+and `public/`. It reads bundled files on demand and uses files on disk
+for development and ordinary builds.
 
 ### Migrating existing server entries
 
-Existing projects do not need to be recreated from a template. A server keeps
-its startup logic, port configuration, SSR, and API routes. For projects not
-created from the server template, add `warren_assets.mbt` to the server entry
-package and commit this empty implementation:
+Remove `warren_assets.mbt` and calls to `warren_assets()`. Run
+`moon add moonbit-community/bundle@0.1.0` and import `moonbit-community/bundle`
+in the native server package. Open the archive once and keep it open until
+all requests finish. If `open_self()` returns `None`, use the existing disk
+or development handler.
 
 ```moonbit
-///|
-fn warren_assets() -> Map[String, Bytes] {
-  {}
+if @bundle.open_self() is Some(files) {
+  defer files.close()
+  let server = @rabbita_server.Server(
+    api~,
+    port=3000,
+    assets=path => files.read(path),
+    component?,
+  )
+  defer server.close()
+  server.run_forever()
 }
-```
-
-Pass its result to the new `assets` parameter of `rabbita/server.Server`:
-
-```moonbit
-let server = @rabbita_server.Server(
-  api~,
-  port=3000,
-  dist=@path.Path("./dist"),
-  assets=warren_assets(),
-  component?,
-)
 ```
 
 `examples/document/cmd/server` demonstrates this integration:
@@ -180,38 +172,20 @@ let server = @rabbita_server.Server(
 warren -C examples/document build --browser-entry main --bundle
 ```
 
-In production a non-empty asset map replaces disk static serving. An empty
-map preserves the ordinary `dist` behavior. In development the server uses
-Warren's live files. A supplied SSR `component` still owns `/`; embedded
-`/index.html` remains accessible directly. Static assets take precedence over
-matching application routes; missing assets fall through to the application.
+In Rabbita 0.20.0, `Server(assets=...)` takes an asynchronous reader instead of a map.
+In production the reader replaces `dist`; in development Warren's live files
+are used. An SSR `component` still owns `/`. Missing resources fall through
+to application routes.
 
-Other HTTP frameworks can consume the same `Map[String, Bytes]`, whose keys
-are absolute URL paths such as `/index.js`. The server must actually use this
-map; Warren cannot automatically integrate arbitrary request handlers.
+For MoonBack, upgrade to `moonbitlang/moonback@0.10.0` or later and import
+`moonbitlang/moonback/middlewares/unstable_static` as `@static`. Use
+`@static.from_reader(path => files.read(path), rewrite_trailing_slash_index=true)`.
+The reader receives
+decoded relative paths such as `index.js`, not URLs such as `/index.js`.
 
-Moonback applications can pass the map directly to
-`@static.from_assets(warren_assets(), rewrite_trailing_slash_index=true)`
-from `moonbitlang/moonback/middlewares/unstable_static` (Moonback 0.8.3 or later).
-Rabbita's `Server(assets=...)` uses this middleware internally.
-
-Warren compiles the original server package, preserving its identity, scoped
-`internal` imports, and relative native file references. Module, workspace, and
-`MOON_WORK` handling remain entirely with Moon; Warren does not discover or
-rewrite their configuration files. No project migration is needed.
-
-During server compilation, Warren temporarily replaces `warren_assets.mbt`
-with the generated resource implementation and restores the original file on
-success or failure. This requires write access to the server entry directory.
-Do not run concurrent builds, development watchers, or edit the stub during a
-bundle build. Forced termination can leave `warren_assets.mbt.warren-backup`
-beside the stub; restore that backup to `warren_assets.mbt` before building again.
-Warren refuses to bundle while a leftover backup exists.
-
-Server compilation uses a temporary build directory, cleaned up on success and
-failure. Browser compilation continues to use the normal build cache. Both
-compilations and stub restoration finish before the previous `dist/` is replaced,
-so a compilation failure retains the previous bundle.
+Warren builds the original server package in a temporary build directory
+without modifying project sources. The previous `dist/` is replaced only
+after both compilation and packaging succeed.
 
 ## New project
 

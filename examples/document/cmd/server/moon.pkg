@@ -5,6 +5,12 @@ import {
   "moonbitlang/core/json",
 }
 
+#cfg(target="native")
+import {
+  "moonbit-community/bundle",
+  "moonbitlang/core/env",
+}
+
 warnings = "-alert_experimental"
 
 supported_targets = "native+wasm"

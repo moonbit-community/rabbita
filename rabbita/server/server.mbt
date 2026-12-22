@@ -22,8 +22,8 @@ pub fn Server::close(self : Self) -> Unit {
 }
 
 ///|
-/// Creates an application server. Non-empty `assets` provides an embedded
-/// static filesystem keyed by absolute URL paths (for example `/index.js`).
+/// `assets` reads decoded relative paths (for example `index.js`) and
+/// returns `None` for missing files. Keep the reader alive until shutdown.
 /// In production it replaces `dist`; in development Warren's live files are
 /// used. A supplied `component` still renders `/`, and API routes remain active.
 #internal(experimental, "This API is unstable and may change in the future.")
@@ -31,7 +31,7 @@ pub async fn Server::Server(
   api~ : @moonback.Module,
   port~ : UInt16,
   dist? : @path.Path,
-  assets? : Map[String, Bytes],
+  assets? : async (String) -> Bytes?,
   component? : () -> Val[Html],
   silent~ : Bool = false,
 ) -> Self {
@@ -67,7 +67,7 @@ pub async fn Server::Server(
     _ => @env.get_env_var("WARREN_DIST")
   }
   let app = @moonback.App(ctx => {
-    let assets = assets.filter(files => !files.is_empty() && mode is Prod)
+    let assets = if mode is Prod { assets } else { None }
     ctx.use_(page_service(port~, warren_client?, dist?, component?, assets?))
     api(ctx)
   })
@@ -89,7 +89,7 @@ fn page_service(
   dist? : String,
   port~ : UInt16,
   warren_client? : String,
-  assets? : Map[String, Bytes],
+  assets? : async (String) -> Bytes?,
 ) -> @moonback.Module {
   let head = [
     link(rel="stylesheet", href="/styles.css"),
@@ -100,9 +100,9 @@ fn page_service(
   ]
 
   ctx => {
-    if assets is Some(files) {
-      let assets_middleware = @static.from_assets(
-        files,
+    if assets is Some(read) {
+      let assets_middleware = @static.from_reader(
+        read,
         rewrite_trailing_slash_index=true,
       )
       ctx.add_middleware(

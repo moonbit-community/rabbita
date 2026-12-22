@@ -54,7 +54,6 @@ pub struct ServerFixture {
   gitignore : String
   moon_pkg : String
   main_mbt : String
-  warren_assets_mbt : String
 }
 
 type ServerTarget

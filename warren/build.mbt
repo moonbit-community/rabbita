@@ -157,6 +157,7 @@ async fn run_build_only(
   target : String,
   release : Bool,
   target_dir? : SourcePath,
+  extra_env? : Map[String, String],
 ) -> SourcePath {
   let args = build_only_args(project_root, entry, target, release, target_dir?)
   log("build", "Running `moon \{args.join(" ")}`")
@@ -164,6 +165,7 @@ async fn run_build_only(
     "moon",
     args,
     cwd=source_path_to_string(project_root),
+    extra_env?,
     inherit_env=true,
   )
   let stderr_text = stderr.text().trim().to_owned()
