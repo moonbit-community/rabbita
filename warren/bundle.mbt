@@ -20,20 +20,20 @@ async fn validate_bundle_tree(dir : SourcePath) -> Unit {
 
 ///|
 #cfg(target="native")
+fn macos_link_flags(zip : SourcePath) -> String {
+  "-Xlinker -sectcreate -Xlinker __BUNDLE -Xlinker __assets -Xlinker \{zip.to_string().escape()}"
+}
+
+///|
+#cfg(target="native")
 async fn build_macos_server(
   root : SourcePath,
   entry : SourcePath,
-  target_dir : SourcePath,
-  flags : String,
+  staged : SourcePath,
 ) -> SourcePath {
   let manifest = entry.join("moon.pkg").to_string()
   let template = manifest + ".in"
   let backup = manifest + ".warren-backup"
-  guard !@fs.exists(backup) else {
-    fail(
-      "Bundle build in progress or interrupted. Recover `\{manifest}` from `\{backup}` before retrying.",
-    )
-  }
   guard @fs.exists(template) else {
     fail(
       "macOS --bundle requires `\{template}`. See Warren's server migration instructions.",
@@ -48,14 +48,32 @@ async fn build_macos_server(
     !after.contains("@WARREN_LINK_FLAGS@") else {
     fail("Expected exactly one @WARREN_LINK_FLAGS@ in `\{template}`.")
   }
-  let generated = "\{before}\{flags.escape()}\{after}"
+  let cache = root.join("_build/warren").join(entry.relative(root))
+  let cached = cache.join("moon.pkg").to_string()
+  let zip = cache.join("assets.zip")
+  let generated = "\{before}\{macos_link_flags(zip).escape()}\{after}"
   // Preserve the original file, including its permissions, across cancellation.
   @async.protect_from_cancel(() => @fs.rename(manifest, backup, replace=false))
   defer @async.protect_from_cancel(() => {
     @fs.rename(backup, manifest, replace=true)
   })
-  @fs.write_file(manifest, generated, create_mode=CreateNew)
-  run_build_only(root, entry, "native", true, target_dir~)
+  // Moon tracks the manifest's mtime, not the ZIP passed to -sectcreate.
+  // Only restore that timestamp when both linker inputs are unchanged.
+  let compare = ["-s", staged.to_string(), zip.to_string()]
+  if @fs.exists(cached) &&
+    @fs.kind(cached, follow_symlink=false) is Regular &&
+    @fs.read_file(cached).text() == generated &&
+    @process.run("/usr/bin/cmp", compare) == 0 {
+    @fs.rename(cached, manifest, replace=false)
+  } else {
+    @fs.remove(cached, allow_missing=true)
+    @fs.remove(zip.to_string(), allow_missing=true)
+    copy(src=staged, dst=zip)
+    @fs.write_file(manifest, generated, create_mode=CreateNew)
+  }
+  let artifact = run_build_only(root, entry, "native", true)
+  @fs.rename(manifest, cached, replace=false)
+  artifact
 }
 
 ///|
@@ -65,24 +83,20 @@ async fn bundle_server(
   assets : SourcePath,
   temp : SourcePath,
 ) -> SourcePath {
-  let target_dir = temp.join("build")
-  let flags = if @async.platform is MacOS {
-    let zip = temp.join("assets.zip").to_string()
-    @bundle.write_zip(assets.to_string(), zip)
-    Some(
-      "-Xlinker -sectcreate -Xlinker __BUNDLE -Xlinker __assets -Xlinker \{zip.escape()}",
-    )
+  let archive = if @async.platform is MacOS {
+    let zip = temp.join("assets.zip")
+    @bundle.write_zip(assets.to_string(), zip.to_string())
+    Some(zip)
   } else {
     None
   }
-  let artifact = match (layout.server_entry, flags) {
-    (Some(entry), Some(flags)) =>
-      build_macos_server(layout.root, entry, target_dir, flags)
-    (Some(entry), None) =>
-      run_build_only(layout.root, entry, "native", true, target_dir~)
+  let artifact = match (layout.server_entry, archive) {
+    (Some(entry), Some(zip)) => build_macos_server(layout.root, entry, zip)
+    (Some(entry), None) => run_build_only(layout.root, entry, "native", true)
     (None, _) => {
       let server = temp.join("server")
-      create_bundle_server(server, flags)
+      create_bundle_server(server, archive.map(macos_link_flags))
+      let target_dir = temp.join("build")
       run_build_only(server, server, "native", true, target_dir~)
     }
   }
