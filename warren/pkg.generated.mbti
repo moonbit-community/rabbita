@@ -53,6 +53,7 @@ pub struct ServerFixture {
   readme_md : String
   gitignore : String
   moon_pkg : String
+  moon_pkg_in : String
   main_mbt : String
 }
 

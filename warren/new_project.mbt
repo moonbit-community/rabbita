@@ -49,7 +49,7 @@ let server_template_dir : TemplateEntry = Dir("", [
     ]),
     Dir("server", [
       File("moon.pkg", templates.server.moon_pkg),
-      File("moon.pkg.in", _embed_server_moon_pkg_in),
+      File("moon.pkg.in", templates.server.moon_pkg_in),
       File("main.mbt", templates.server.main_mbt),
     ]),
   ]),

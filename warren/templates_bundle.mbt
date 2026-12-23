@@ -323,6 +323,7 @@ pub let templates : TemplatesFixture = {
     readme_md: _embed_server_readme_md,
     gitignore: _embed_server_gitignore,
     moon_pkg: _embed_server_moon_pkg,
+    moon_pkg_in: _embed_server_moon_pkg_in,
     main_mbt: _embed_server_main_mbt,
   },
   default: {
@@ -351,6 +352,7 @@ pub struct ServerFixture {
   readme_md : String
   gitignore : String
   moon_pkg : String
+  moon_pkg_in : String
   main_mbt : String
 }
 
