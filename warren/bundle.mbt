@@ -34,11 +34,6 @@ async fn build_macos_server(
   let manifest = entry.join("moon.pkg").to_string()
   let template = manifest + ".in"
   let backup = manifest + ".warren-backup"
-  guard !@fs.exists(backup) else {
-    fail(
-      "Bundle build in progress or interrupted. Recover `\{manifest}` from `\{backup}` before retrying.",
-    )
-  }
   guard @fs.exists(template) else {
     fail(
       "macOS --bundle requires `\{template}`. See Warren's server migration instructions.",

@@ -323,6 +323,15 @@ async fn build_project(
   dist : SourcePath,
   bundle~ : Bool = false,
 ) -> Unit {
+  if layout.server_entry is Some(entry) {
+    let manifest = entry.join("moon.pkg").to_string()
+    let backup = manifest + ".warren-backup"
+    guard !@fs.exists(backup) else {
+      fail(
+        "Bundle build in progress or interrupted. Recover `\{manifest}` from `\{backup}` before retrying.",
+      )
+    }
+  }
   if bundle {
     build_bundle(layout, server_target, dist)
     return
