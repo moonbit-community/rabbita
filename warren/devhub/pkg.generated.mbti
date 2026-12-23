@@ -25,9 +25,7 @@ pub(all) enum ClientMsg {
 }
 pub fn ClientMsg::to_repr(Self) -> @debug.Repr
 
-pub struct Devhub {
-  // private fields
-}
+type Devhub
 pub async fn Devhub::Devhub(UInt32, @vfs.VirtualFileSystem, html_fallback_path? : String) -> Self
 pub fn Devhub::broadcast(Self, BroadcastMsg) -> Unit
 pub fn Devhub::port(Self) -> Int32
