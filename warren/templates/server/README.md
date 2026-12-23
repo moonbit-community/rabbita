@@ -18,6 +18,11 @@ Build a single executable containing the frontend and all `public/` files:
 warren build --bundle
 ```
 
+Only `warren build --bundle` on macOS temporarily replaces `cmd/server/moon.pkg`
+with a copy of `cmd/server/moon.pkg.in`, substituting a quoted MoonBit string
+for `@WARREN_LINK_FLAGS@`. Leave the placeholder unquoted. When you change
+server imports or other shared settings, update both files.
+
 Run the executable emitted in `dist/`. The server defaults to
 `http://127.0.0.1:4300/`; `WARREN_HOST` and `WARREN_PORT` override its address.
 The example API is available at `/api/hello`.

@@ -1,16 +1,47 @@
 ///|
 #cfg(target="native")
+async fn create_bundle_server(root : SourcePath, flags : String?) -> Unit {
+  @fs.mkdir(root.to_string())
+  let module_config =
+    #|name = "warren/server"
+    #|
+    #|import {
+    #|  "moonbit-community/bundle@0.1.0",
+    #|  "moonbitlang/moonback@0.10.0",
+    #|}
+  let manifest =
+    #|import {
+    #|  "moonbit-community/bundle",
+    #|  "moonbitlang/moonback",
+    #|  "moonbitlang/moonback/middlewares/unstable_static" @static,
+    #|  "moonbitlang/core/env",
+    #|  "moonbitlang/core/string",
+    #|}
+    #|
+    #|supported_targets = "native"
+    #|pkgtype(kind: "executable")
+  let link = match flags {
+    None => ""
+    Some(flags) =>
+      _server_link_options.replace(
+        old="@WARREN_LINK_FLAGS@",
+        new=flags.escape(),
+      )
+  }
+  for
+    file in [
+      ("moon.mod", module_config),
+      ("moon.pkg", manifest + "\n" + link),
+      ("main.mbt", bundle_server_source),
+    ] {
+    let (name, content) = file
+    @fs.write_file(root.join(name).to_string(), content, create_mode=CreateNew)
+  }
+}
+
+///|
+#cfg(target="native")
 let bundle_server_source =
-  #|----
-  #|import {
-  #|  "moonbit-community/bundle@0.1.0",
-  #|  "moonbitlang/moonback@0.10.0",
-  #|  "moonbitlang/moonback@0.10.0/middlewares/unstable_static" @static,
-  #|  "moonbitlang/core/env",
-  #|  "moonbitlang/core/string",
-  #|}
-  #|----
-  #|
   #|///|
   #|async fn main {
   #|  let host = @env.get_env_var("WARREN_HOST").unwrap_or("127.0.0.1")

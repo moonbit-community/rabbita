@@ -183,9 +183,23 @@ For MoonBack, upgrade to `moonbitlang/moonback@0.10.0` or later and import
 The reader receives
 decoded relative paths such as `index.js`, not URLs such as `/index.js`.
 
-Warren builds the original server package in a temporary build directory
-without modifying project sources. The previous `dist/` is replaced only
-after both compilation and packaging succeed.
+### macOS server manifest
+
+For a custom server, copy its `moon.pkg` to `moon.pkg.in` and add the following
+link configuration to the copy. Keep imports and shared settings in sync.
+Warren replaces the unquoted placeholder with a quoted string.
+
+```moonbit
+options(
+  link: { "native": { "cc-link-flags": @WARREN_LINK_FLAGS@ } },
+)
+```
+
+Only `warren build --bundle` on macOS uses this template. It temporarily
+replaces `moon.pkg` while linking, then restores the original. Avoid concurrent
+builds or edits in that package. If the process is forcibly killed, restore
+`moon.pkg.warren-backup` to `moon.pkg` before building again. Browser-only
+projects use a temporary server package and need no template.
 
 ## New project
 
