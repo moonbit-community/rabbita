@@ -23,7 +23,6 @@ async fn validate_bundle_tree(dir : SourcePath) -> Unit {
 async fn build_macos_server(
   root : SourcePath,
   entry : SourcePath,
-  target_dir : SourcePath,
   flags : String,
 ) -> SourcePath {
   let manifest = entry.join("moon.pkg").to_string()
@@ -55,7 +54,7 @@ async fn build_macos_server(
     @fs.rename(backup, manifest, replace=true)
   })
   @fs.write_file(manifest, generated, create_mode=CreateNew)
-  run_build_only(root, entry, "native", true, target_dir~)
+  run_build_only(root, entry, "native", true)
 }
 
 ///|
@@ -65,7 +64,6 @@ async fn bundle_server(
   assets : SourcePath,
   temp : SourcePath,
 ) -> SourcePath {
-  let target_dir = temp.join("build")
   let flags = if @async.platform is MacOS {
     let zip = temp.join("assets.zip").to_string()
     @bundle.write_zip(assets.to_string(), zip)
@@ -76,13 +74,12 @@ async fn bundle_server(
     None
   }
   let artifact = match (layout.server_entry, flags) {
-    (Some(entry), Some(flags)) =>
-      build_macos_server(layout.root, entry, target_dir, flags)
-    (Some(entry), None) =>
-      run_build_only(layout.root, entry, "native", true, target_dir~)
+    (Some(entry), Some(flags)) => build_macos_server(layout.root, entry, flags)
+    (Some(entry), None) => run_build_only(layout.root, entry, "native", true)
     (None, _) => {
       let server = temp.join("server")
       create_bundle_server(server, flags)
+      let target_dir = temp.join("build")
       run_build_only(server, server, "native", true, target_dir~)
     }
   }
