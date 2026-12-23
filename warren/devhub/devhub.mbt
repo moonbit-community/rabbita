@@ -19,13 +19,13 @@ pub(all) enum ClientMsg {
 pub extend ClientMsg with Debug::{to_repr}
 
 ///|
-pub struct Devhub {
-  priv server : @http.Server
-  priv vfs : @vfs.VirtualFileSystem
-  priv html_fallback_path : String?
-  priv client_msgs : @async.Queue[ClientMsg]
-  priv mut next_id : Int32
-  priv subscribers : Map[Int32, @async.Queue[BroadcastMsg]]
+struct Devhub {
+  server : @http.Server
+  vfs : @vfs.VirtualFileSystem
+  html_fallback_path : String?
+  client_msgs : @async.Queue[ClientMsg]
+  mut next_id : Int32
+  subscribers : Map[Int32, @async.Queue[BroadcastMsg]]
 }
 
 ///|
