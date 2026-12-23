@@ -23,9 +23,8 @@ async fn create_bundle_server(root : SourcePath, flags : String?) -> Unit {
   let link = match flags {
     None => ""
     Some(flags) =>
-      _server_link_options.replace(
-        old="@WARREN_LINK_FLAGS@",
-        new=flags.escape(),
+      (
+        $|options(link: { "native": { "cc-link-flags": \{flags.escape()} } })
       )
   }
   for

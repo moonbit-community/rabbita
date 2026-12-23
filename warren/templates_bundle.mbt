@@ -445,7 +445,20 @@ let _embed_server_moon_pkg : String =
   #|
 
 ///|
-let _server_link_options : String =
+let _embed_server_moon_pkg_in : String =
+  #|import {
+  #|  "moonbit-community/bundle",
+  #|  "moonbitlang/core/async/fs",
+  #|  "moonbitlang/core/env",
+  #|  "moonbitlang/core/string",
+  #|  "moonbitlang/moonback",
+  #|  "moonbitlang/moonback/middlewares/unstable_static" @static,
+  #|  "moonbitlang/x/path",
+  #|}
+  #|
+  #|supported_targets = "native"
+  #|
+  #|pkgtype(kind: "executable")
   #|
   #|options(
   #|  link: { "native": { "cc-link-flags": @WARREN_LINK_FLAGS@ } },
