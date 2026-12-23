@@ -38,14 +38,4 @@ moon run --target native cmd/server
 
 The server listens on <http://127.0.0.1:3002>.
 
-## Build a standalone executable
-
-```sh
-warren build --browser-entry main --bundle
-```
-
-Run the executable in `dist/`. It reads static files on demand from the embedded
-ZIP while `/` is still rendered on the server. Development and unbundled builds
-continue to serve static files from disk.
-
 [moonback]: https://mooncakes.io/docs/moonbitlang/moonback
