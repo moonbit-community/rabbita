@@ -323,8 +323,8 @@ pub let templates : TemplatesFixture = {
     readme_md: _embed_server_readme_md,
     gitignore: _embed_server_gitignore,
     moon_pkg: _embed_server_moon_pkg,
+    moon_pkg_in: _embed_server_moon_pkg_in,
     main_mbt: _embed_server_main_mbt,
-    warren_assets_mbt: _embed_server_warren_assets_mbt,
   },
   default: {
     main: {
@@ -352,8 +352,8 @@ pub struct ServerFixture {
   readme_md : String
   gitignore : String
   moon_pkg : String
+  moon_pkg_in : String
   main_mbt : String
-  warren_assets_mbt : String
 }
 
 ///|
@@ -363,9 +363,9 @@ let _embed_server_moon_mod : String =
   #|version = "0.1.0"
   #|
   #|import {
+  #|  "moonbit-community/bundle@0.1.0",
   #|  "moonbit-community/rabbita@__RABBITA_VERSION__",
-  #|  "moonbitlang/async@0.22.4",
-  #|  "moonbitlang/moonback@0.8.4",
+  #|  "moonbitlang/moonback@0.10.0",
   #|  "moonbitlang/x@0.5.1",
   #|}
   #|
@@ -404,13 +404,18 @@ let _embed_server_readme_md : String =
   #|warren build --bundle
   #|```
   #|
+  #|Only `warren build --bundle` on macOS temporarily replaces `cmd/server/moon.pkg`
+  #|with a copy of `cmd/server/moon.pkg.in`, substituting a quoted MoonBit string
+  #|for `@WARREN_LINK_FLAGS@`. Leave the placeholder unquoted. When you change
+  #|server imports or other shared settings, update both files.
+  #|
   #|Run the executable emitted in `dist/`. The server defaults to
   #|`http://127.0.0.1:4300/`; `WARREN_HOST` and `WARREN_PORT` override its address.
   #|The example API is available at `/api/hello`.
   #|
   #|Edit `cmd/browser/main.mbt` for the frontend and `cmd/server/main.mbt` for
-  #|server routes. The resource integration is already wired up; no extra bundle
-  #|setup is needed. Keep `cmd/server/warren_assets.mbt` in version control.
+  #|server routes. The server reads files on demand from the ZIP embedded in the
+  #|executable. In development or without a bundle, it serves files from disk.
   #|
   #|Direct `moon build --target native` also works. To serve frontend files when
   #|running the server from Moon's build directory, set `WARREN_DIST` to a directory
@@ -427,8 +432,8 @@ let _embed_server_gitignore : String =
 ///|
 let _embed_server_moon_pkg : String =
   #|import {
-  #|  "moonbitlang/async",
-  #|  "moonbitlang/async/fs",
+  #|  "moonbit-community/bundle",
+  #|  "moonbitlang/core/async/fs",
   #|  "moonbitlang/core/env",
   #|  "moonbitlang/core/string",
   #|  "moonbitlang/moonback",
@@ -439,6 +444,27 @@ let _embed_server_moon_pkg : String =
   #|supported_targets = "native"
   #|
   #|pkgtype(kind: "executable")
+  #|
+
+///|
+let _embed_server_moon_pkg_in : String =
+  #|import {
+  #|  "moonbit-community/bundle",
+  #|  "moonbitlang/core/async/fs",
+  #|  "moonbitlang/core/env",
+  #|  "moonbitlang/core/string",
+  #|  "moonbitlang/moonback",
+  #|  "moonbitlang/moonback/middlewares/unstable_static" @static,
+  #|  "moonbitlang/x/path",
+  #|}
+  #|
+  #|supported_targets = "native"
+  #|
+  #|pkgtype(kind: "executable")
+  #|
+  #|options(
+  #|  link: { "native": { "cc-link-flags": @WARREN_LINK_FLAGS@ } },
+  #|)
   #|
 
 ///|
@@ -453,13 +479,18 @@ let _embed_server_main_mbt : String =
   #|  let dist = @env.get_env_var("WARREN_DIST").unwrap_or(
   #|    @path.Path(@env.args()[0]).resolve().dirname().to_string(),
   #|  )
-  #|  let assets = warren_assets()
   #|  let dev = @env.get_env_var("WARREN_MODE") == Some("DEV")
+  #|  let bundle = if dev { None } else { @bundle.open_self() }
+  #|  defer {
+  #|    if bundle is Some(files) {
+  #|      files.close()
+  #|    }
+  #|  }
   #|  let client = if dev { @env.get_env_var("WARREN_CLIENT") } else { None }
-  #|  let resources = if dev || assets.is_empty() {
-  #|    @static.new(root=dist, rewrite_trailing_slash_index=true)
+  #|  let resources = if bundle is Some(files) {
+  #|    @static.from_reader(path => files.read(path), rewrite_trailing_slash_index=true)
   #|  } else {
-  #|    @static.from_assets(assets, rewrite_trailing_slash_index=true)
+  #|    @static.new(root=dist, rewrite_trailing_slash_index=true)
   #|  }
   #|  let app = @moonback.App(ctx => {
   #|    ctx.add_middleware(
@@ -476,9 +507,9 @@ let _embed_server_main_mbt : String =
   #|    )
   #|    if client is Some(client) {
   #|      ctx.get("/", (_req, res) => {
-  #|        let html = @fs.read_file(
+  #|        let html = @fs.read_text(
   #|          @path.Path(dist).join("index.html").to_string(),
-  #|        ).text()
+  #|        )
   #|        let (head, tail) = html
   #|          .split_once("</head>")
   #|          .map_or((html, ""), parts => (parts.0.to_owned(), "</head>\{parts.1}"))
@@ -497,16 +528,6 @@ let _embed_server_main_mbt : String =
   #|  let listener = @moonback.listen(host~, port=port.to_uint16(), reuse_addr=true)
   #|  println("Server is running on http://\{host}:\{port}")
   #|  app.serve(listener)
-  #|}
-  #|
-
-///|
-let _embed_server_warren_assets_mbt : String =
-  #|///|
-  #|// Warren supplies embedded resources in bundle builds. Keep this file for
-  #|// ordinary Moon builds and development, which serve resources from disk.
-  #|fn warren_assets() -> Map[String, Bytes] {
-  #|  {}
   #|}
   #|
 

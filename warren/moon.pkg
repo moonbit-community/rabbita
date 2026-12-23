@@ -13,6 +13,11 @@ import {
   "moonbit-community/warren/devhub",
 }
 
+#cfg(target="native")
+import {
+  "moonbit-community/bundle",
+}
+
 supported_targets = "native+wasm"
 
 warnings = "-text_segment_excceed"

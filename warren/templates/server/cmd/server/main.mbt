@@ -8,13 +8,18 @@ async fn main {
   let dist = @env.get_env_var("WARREN_DIST").unwrap_or(
     @path.Path(@env.args()[0]).resolve().dirname().to_string(),
   )
-  let assets = warren_assets()
   let dev = @env.get_env_var("WARREN_MODE") == Some("DEV")
+  let bundle = if dev { None } else { @bundle.open_self() }
+  defer {
+    if bundle is Some(files) {
+      files.close()
+    }
+  }
   let client = if dev { @env.get_env_var("WARREN_CLIENT") } else { None }
-  let resources = if dev || assets.is_empty() {
-    @static.new(root=dist, rewrite_trailing_slash_index=true)
+  let resources = if bundle is Some(files) {
+    @static.from_reader(path => files.read(path), rewrite_trailing_slash_index=true)
   } else {
-    @static.from_assets(assets, rewrite_trailing_slash_index=true)
+    @static.new(root=dist, rewrite_trailing_slash_index=true)
   }
   let app = @moonback.App(ctx => {
     ctx.add_middleware(
@@ -31,9 +36,9 @@ async fn main {
     )
     if client is Some(client) {
       ctx.get("/", (_req, res) => {
-        let html = @fs.read_file(
+        let html = @fs.read_text(
           @path.Path(dist).join("index.html").to_string(),
-        ).text()
+        )
         let (head, tail) = html
           .split_once("</head>")
           .map_or((html, ""), parts => (parts.0.to_owned(), "</head>\{parts.1}"))

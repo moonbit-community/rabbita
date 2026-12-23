@@ -15,12 +15,29 @@ let api : @moonback.Module = ctx => {
 }
 
 ///|
+#cfg(target="native")
 async fn main {
+  if @bundle.open_self() is Some(files) {
+    defer files.close()
+    serve(assets=path => files.read(path))
+  } else {
+    serve()
+  }
+}
+
+///|
+#cfg(target="wasm")
+async fn main {
+  serve()
+}
+
+///|
+async fn serve(assets? : async (String) -> Bytes?) -> Unit {
   let server = @rabbita_server.Server(
     api~,
     port=3002,
     dist="./dist",
-    assets=warren_assets(),
+    assets?,
     component=@app.view,
   )
   defer server.close()

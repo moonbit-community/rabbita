@@ -3,8 +3,9 @@ name = "example/document"
 version = "0.2.0"
 
 import {
-  "moonbit-community/rabbita@0.18.0",
-  "moonbitlang/moonback@0.9.0",
+  "moonbit-community/bundle@0.1.0",
+  "moonbit-community/rabbita@0.20.0",
+  "moonbitlang/moonback@0.10.0",
 }
 
 readme = "README.md"

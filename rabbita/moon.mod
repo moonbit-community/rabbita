@@ -1,6 +1,6 @@
 name = "moonbit-community/rabbita"
 
-version = "0.19.0"
+version = "0.20.0"
 
 readme = "README.md"
 
@@ -17,5 +17,5 @@ preferred_target = "js"
 supported_targets = "js+native+wasm"
 
 import {
-  "moonbitlang/moonback@0.9.0",
+  "moonbitlang/moonback@0.10.0",
 }
