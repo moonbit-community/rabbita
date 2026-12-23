@@ -4,7 +4,7 @@ struct SSRHost {
   transcript : Map[String, Json]
   scope : @duplix.ScopeId
   mut document : @vdom.VDom?
-  mut url_request : @cmd.Injector[String]
+  mut url_request : @cmd.Injector[String]?
   mut url_changed : @cmd.Injector[String]
   base_uri : String
   path : String
@@ -43,7 +43,7 @@ pub async fn SSRHost::SSRHost(
     let host = SSRHost::{
       task_queue: Queue([]),
       document: None,
-      url_request: _ => @cmd.none,
+      url_request: None,
       url_changed: _ => @cmd.none,
       base_uri: base_uri.trim_end(chars="/").to_owned(),
       path,
@@ -189,5 +189,5 @@ pub impl Context for SSRHost with fn inject_url_changed(self, url) {
 
 ///|
 pub impl Context for SSRHost with fn inject_url_request(self, url) {
-  (self.url_request)(url)
+  self.url_request.map(inject => inject(url))
 }

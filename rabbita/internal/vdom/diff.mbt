@@ -137,6 +137,16 @@ fn insert_props(
     slots[event] = slot
   }
   if is_captured_link_tag(tag) {
+    // Reserve the click slot, so that a handler added by a later diff still runs
+    // before the captured listener and can cancel the navigation.
+    if !slots.contains("click") {
+      let slot : Ref[(@dom.Event, &Scheduler) -> Unit] = Ref((_, _) => ())
+      element.add_event_listener("click", event => {
+        dom_events.val += 1
+        (slot.val)(event, scheduler)
+      })
+      slots["click"] = slot
+    }
     element.add_event_listener("click", captured_link_listener)
   }
   for name, value in attrs {
@@ -346,22 +356,36 @@ pub fn VDom::initialize_with_hydration(
 }
 
 ///|
+/// Whether a click asks to open `link` in the current page. The browser handles
+/// every other click, such as one that opens a new tab or starts a download.
+#cfg(target="js")
+fn opens_in_current_page(event : @dom.MouseEvent, link : @dom.Element) -> Bool {
+  event.get_button() == 0 &&
+  !event.get_meta_key() &&
+  !event.get_ctrl_key() &&
+  !event.get_shift_key() &&
+  !event.get_alt_key() &&
+  !link.has_attribute("download") &&
+  link.get_attribute("target").unwrap_or("").to_lower() is ("" | "_self")
+}
+
+///|
 #cfg(target="js")
 fn new_captured_link_listener(scheduler : &Scheduler) -> @dom.Listener {
   event => {
     dom_events.val += 1
-    if event.to_mouse_event() is Some(mouse_event) &&
-      !(mouse_event.get_meta_key() || mouse_event.get_ctrl_key()) {
-      event.prevent_default()
-      let href = event
-        .current_target()
-        .unwrap()
-        .to_element()
-        .unwrap()
-        .get_property("href")
-        .unwrap()
-      scheduler.add(scheduler.inject_url_request(href))
+    guard !event.get_default_prevented() &&
+      event.to_mouse_event() is Some(mouse_event) &&
+      event.current_target().to_option() is Some(target) &&
+      target.to_element() is Some(link) &&
+      opens_in_current_page(mouse_event, link) &&
+      link.has_attribute("href") &&
+      link.get_property("href").to_option() is Some(href) &&
+      scheduler.inject_url_request(href) is Some(cmd) else {
+      return
     }
+    event.prevent_default()
+    scheduler.add(cmd)
   }
 }
 

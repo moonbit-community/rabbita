@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/rabbita/cmd"
 
 import {
@@ -91,12 +91,12 @@ pub type Settle = (@json.Json) -> Unit
 pub(open) trait Context {
   fn get_base_uri(Self) -> String
   fn inject_url_changed(Self, String) -> Cmd
-  fn inject_url_request(Self, String) -> Cmd
+  fn inject_url_request(Self, String) -> Cmd?
 }
 
 pub(open) trait Scheduler : Context {
   fn add(Self, Cmd) -> Unit = _
   fn queue_command(Self, Cmd) -> Unit
   fn set_url_changed_injector(Self, Injector[String]) -> Unit
-  fn set_url_request_injector(Self, Injector[String]) -> Unit
+  fn set_url_request_injector(Self, Injector[String]?) -> Unit
 }
