@@ -24,14 +24,24 @@ pub fn Html::from_vnode(vdom : @vdom.VNode) -> Html {
 }
 
 ///|
-pub fn[C : IsChildren] node(tag : String, attrs : Attrs, children : C) -> Html {
+/// Create an element with an arbitrary tag.
+///
+/// Pass `namespace_uri` to create the element with `createElementNS`, e.g.
+/// `@dom.namespace_svg` for SVG or `"http://www.w3.org/1998/Math/MathML"`
+/// for MathML. Without it the element is created in the HTML namespace.
+pub fn[C : IsChildren] node(
+  tag : String,
+  attrs : Attrs,
+  children : C,
+  namespace_uri? : String,
+) -> Html {
   let props = attrs.to_props()
   if props.props.get("innerHTML") is Some(String(raw_html)) {
     let props = props.copy()
     props.props.remove("innerHTML")
-    VNode::elem(tag, props, @vdom.RawHtml(raw_html))
+    VNode::elem(tag, props, @vdom.RawHtml(raw_html), namespace_uri?)
   } else {
-    VNode::elem(tag, props, children.to_children())
+    VNode::elem(tag, props, children.to_children(), namespace_uri?)
   }
 }
 

@@ -65,7 +65,7 @@ pub fn Attrs::attribute(self : Attrs, key : String, value : String) -> Attrs {
 /// the HTML attribute is not (`readOnly`, not `readonly`): the element is
 /// assigned `element[key]`, and a misspelled key only creates a field the
 /// browser ignores.
-fn Attrs::property(self : Attrs, key : String, value : Variant) -> Attrs {
+pub fn Attrs::property(self : Attrs, key : String, value : Variant) -> Attrs {
   self.0.props[key] = value
   self
 }
@@ -75,6 +75,22 @@ fn Attrs::property(self : Attrs, key : String, value : Variant) -> Attrs {
 pub fn Attrs::style(self : Attrs, key : String, value : String) -> Attrs {
   self.0.styles[key] = value
   self
+}
+
+///|
+/// Listen to any DOM event by name.
+///
+/// The handler receives the raw DOM event (`Unit` on non-JS targets, where
+/// handlers never fire) and returns the command to run; return `@cmd.none`
+/// to ignore the event. Call `stop_propagation` / `prevent_default` on the
+/// event inside the handler when needed. Handlers registered for the same
+/// event run in registration order.
+pub fn Attrs::on(
+  self : Attrs,
+  event : String,
+  handler : (Event) -> Cmd,
+) -> Attrs {
+  self.handler(event, (event, scheduler) => scheduler.add(handler(event)))
 }
 
 ///|

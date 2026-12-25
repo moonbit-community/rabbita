@@ -11,6 +11,8 @@ import {
 
 import {
   "moonbit-community/rabbita",
+  "moonbit-community/rabbita/internal/vdom",
+  "moonbit-community/rabbita/variant",
 } for "test"
 
 warnings = "-unused_package"
