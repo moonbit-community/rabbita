@@ -850,11 +850,13 @@ pub fn[C : IsChildren] address(
 /// 
 /// - `target`: an optional `Target` that specifies where to open the link.
 /// 
-/// If the user holds the `ctrl` key (or the command key on macOS) while clicking the link,
-/// the click event will be handled by the browser, and the `UrlRequest` will not be triggered either.
+/// The browser also handles the link itself, without a `UrlRequest`, when:
 ///
-/// If `App::with_route(url_request=...)` is not configured, browser native navigation
-/// is used as well.
+/// - the user holds `ctrl`, `shift`, `alt`, or the command key while clicking;
+/// - `target` is not `Self`, or `download` is set;
+/// - the app has no `@sub.on_url_request` subscription.
+///
+/// An `on_click` handler that calls `prevent_default` cancels the navigation.
 pub fn[C : IsChildren] a(
   style~ : Array[String] = [],
   id? : String,

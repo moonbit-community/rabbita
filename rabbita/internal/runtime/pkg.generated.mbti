@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/rabbita/internal/runtime"
 
 import {
@@ -28,10 +28,10 @@ pub fn BrowserHost::flush(Self) -> Unit
 pub fn BrowserHost::get_base_uri(Self) -> String
 pub fn BrowserHost::get_stores(Self) -> @slotmap.SlotMap[Store]
 pub fn BrowserHost::inject_url_changed(Self, String) -> @cmd.Cmd
-pub fn BrowserHost::inject_url_request(Self, String) -> @cmd.Cmd
+pub fn BrowserHost::inject_url_request(Self, String) -> @cmd.Cmd?
 pub fn BrowserHost::queue_command(Self, @cmd.Cmd) -> Unit
 pub fn BrowserHost::set_url_changed_injector(Self, @cmd.Injector[String]) -> Unit
-pub fn BrowserHost::set_url_request_injector(Self, @cmd.Injector[String]) -> Unit
+pub fn BrowserHost::set_url_request_injector(Self, @cmd.Injector[String]?) -> Unit
 pub impl @cmd.Context for BrowserHost
 pub impl @cmd.Scheduler for BrowserHost
 pub impl Host for BrowserHost
@@ -44,10 +44,10 @@ pub fn HydrationHost::flush(Self) -> Unit
 pub fn HydrationHost::get_base_uri(Self) -> String
 pub fn HydrationHost::get_stores(Self) -> @slotmap.SlotMap[Store]
 pub fn HydrationHost::inject_url_changed(Self, String) -> @cmd.Cmd
-pub fn HydrationHost::inject_url_request(Self, String) -> @cmd.Cmd
+pub fn HydrationHost::inject_url_request(Self, String) -> @cmd.Cmd?
 pub fn HydrationHost::queue_command(Self, @cmd.Cmd) -> Unit
 pub fn HydrationHost::set_url_changed_injector(Self, @cmd.Injector[String]) -> Unit
-pub fn HydrationHost::set_url_request_injector(Self, @cmd.Injector[String]) -> Unit
+pub fn HydrationHost::set_url_request_injector(Self, @cmd.Injector[String]?) -> Unit
 pub impl @cmd.Context for HydrationHost
 pub impl @cmd.Scheduler for HydrationHost
 pub impl Host for HydrationHost
