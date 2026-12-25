@@ -139,7 +139,7 @@ fn split_port(authority : StringView) -> (StringView, Int32?) {
   if digits.is_empty() {
     return (authority[:i], None)
   }
-  guard digits.iter().all(c => c is ('0'..='9')) else {
+  guard digits.iter().all(c => c.is_ascii_digit()) else {
     return (authority, None)
   }
   try @string.parse_int(digits) catch {
