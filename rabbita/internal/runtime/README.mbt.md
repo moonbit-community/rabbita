@@ -63,9 +63,10 @@ At insert time it becomes an actual `<a>` element. The listener classifies URLs:
 - same origin -> `@url.Internal(url)`
 - different origin -> `@url.External(href)`
 
-When `App::with_route(url_request=...)` is configured, it emits
-`add_url_request`. Without that callback, the listener keeps native `<a>`
-navigation behavior (no interception).
+When the app subscribes with `@sub.on_url_request(...)`, the listener emits the
+request as a message. Without that subscription, or when a click would not open
+in the current page (a modifier key, another `target`, or `download`), it keeps
+native `<a>` navigation. A click that a handler already cancelled is ignored.
 
 ## Design Notes
 

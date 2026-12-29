@@ -6,8 +6,10 @@ pub(open) trait Context {
   fn get_base_uri(Self) -> String
   #internal(experimental, "This API is unstable and may change in the future.")
   fn inject_url_changed(Self, String) -> Cmd
+  /// Offers a captured link to the `on_url_request` subscription. `None` means
+  /// that there is none, so the browser should follow the link itself.
   #internal(experimental, "This API is unstable and may change in the future.")
-  fn inject_url_request(Self, String) -> Cmd
+  fn inject_url_request(Self, String) -> Cmd?
 }
 
 ///|
@@ -18,7 +20,7 @@ pub(open) trait Scheduler: Context {
   #internal(experimental, "This API is unstable and may change in the future.")
   fn set_url_changed_injector(Self, Injector[String]) -> Unit
   #internal(experimental, "This API is unstable and may change in the future.")
-  fn set_url_request_injector(Self, Injector[String]) -> Unit
+  fn set_url_request_injector(Self, Injector[String]?) -> Unit
 }
 
 ///|

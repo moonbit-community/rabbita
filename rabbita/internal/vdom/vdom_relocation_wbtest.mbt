@@ -76,7 +76,7 @@ impl @cmd.Context for RelocationTestScheduler with fn inject_url_request(
   _self,
   _url,
 ) {
-  @cmd.none
+  None
 }
 
 ///|

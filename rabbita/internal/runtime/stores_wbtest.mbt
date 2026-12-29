@@ -97,7 +97,7 @@ impl @cmd.Context for StoreTestHost with fn inject_url_changed(_self, _url) {
 ///|
 #cfg(target="js")
 impl @cmd.Context for StoreTestHost with fn inject_url_request(_self, _url) {
-  @cmd.none
+  None
 }
 
 ///|

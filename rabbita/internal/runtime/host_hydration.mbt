@@ -34,7 +34,7 @@ pub fn HydrationHost::HydrationHost(builder : GraphBuilder) -> HydrationHost {
         document: None,
         rendered: None,
         diffed_events: 0,
-        url_request: _ => @cmd.none,
+        url_request: None,
         url_changed: _ => @cmd.none,
         paint_scheduled: false,
         drain_scheduled: true,

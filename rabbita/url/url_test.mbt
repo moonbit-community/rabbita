@@ -150,3 +150,79 @@ test "no_fragment" {
     ),
   )
 }
+
+///|
+/// Parses `input` and describes every component on one line.
+fn describe(input : String) -> String raise {
+  let { protocol, host, port, path, query, fragment, } = @url.parse(input)
+  let protocol = match protocol {
+    Http => "http"
+    Https => "https"
+    Other(name) => "other(\{name})"
+  }
+  "\{protocol} | \{host} | \{port.map(p => p.to_string()).unwrap_or("-")} | \{path} | \{query.unwrap_or("-")} | \{fragment.unwrap_or("-")}"
+}
+
+///|
+test "delimiters inside the query and fragment are kept" {
+  assert_eq(
+    describe("https://example.com/login?next=https://other.com:81/a?b=1#top"),
+    "https | example.com | - | login | next=https://other.com:81/a?b=1 | top",
+  )
+  assert_eq(
+    describe("http://localhost:3000?next=/a"),
+    "http | localhost | 3000 |  | next=/a | -",
+  )
+  assert_eq(
+    describe("https://example.com/a#one#two"),
+    "https | example.com | - | a | - | one#two",
+  )
+  assert_eq(
+    describe("https://example.com/archive/https://other.com/a"),
+    "https | example.com | - | archive/https://other.com/a | - | -",
+  )
+  assert_eq(
+    describe("example.com/login?next=https://other.com"),
+    "other() | example.com | - | login | next=https://other.com | -",
+  )
+}
+
+///|
+test "a question mark after the hash belongs to the fragment" {
+  assert_eq(
+    describe("https://example.com/#/inbox?page=2"),
+    "https | example.com | - |  | - | /inbox?page=2",
+  )
+}
+
+///|
+test "authorities with more than one colon" {
+  assert_eq(describe("http://[::1]:8080/a"), "http | [::1] | 8080 | a | - | -")
+  assert_eq(describe("http://[::1]/a"), "http | [::1] | - | a | - | -")
+  assert_eq(
+    describe("https://user:42@example.com/a"),
+    "https | user:42@example.com | - | a | - | -",
+  )
+}
+
+///|
+test "to_string restores the parsed URL" {
+  for
+    input in [
+      "https://example.com/login?next=https://other.com/a?b=1#top", "https://example.com/#/inbox?page=2",
+      "http://[::1]:8080/a", "ftp://example.com/file", "file:///home/index.html",
+      "mailto:team:rabbita@example.com",
+    ] {
+    assert_eq(@url.parse(input).to_string(), input)
+  }
+}
+
+///|
+test "a URL without a scheme name is rejected" {
+  let rejected = try @url.parse("://example.com") catch {
+    _ => true
+  } noraise {
+    _ => false
+  }
+  assert_true(rejected)
+}

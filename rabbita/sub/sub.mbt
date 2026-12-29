@@ -54,6 +54,26 @@ priv suberror BuiltinSub {
 }
 
 ///|
+/// Decides whether `href` stays on the current page's origin. A link that cannot
+/// be parsed is external, which leaves its meaning to the browser.
+#cfg(target="js")
+fn classify_url_request(current : String, href : String) -> @url.UrlRequest {
+  try {
+    let current = @url.parse(current)
+    let next = @url.parse(href)
+    if current.protocol == next.protocol &&
+      current.host == next.host &&
+      current.port == next.port {
+      @url.Internal(next)
+    } else {
+      External(href)
+    }
+  } catch {
+    _ => External(href)
+  }
+}
+
+///|
 #cfg(target="js")
 fn builtin_sub_loader(payload : Error, scheduler : &Scheduler) -> RunningSub? {
   match payload {
@@ -226,21 +246,14 @@ fn builtin_sub_loader(payload : Error, scheduler : &Scheduler) -> RunningSub? {
     }
     UrlRequest(cmd) => {
       let mut tagger = cmd
-      scheduler.set_url_request_injector(href => {
-        let curr = try! @url.parse(@dom.window().current_url())
-        let next = try! @url.parse(href)
-        let request = if curr.protocol == next.protocol &&
-          curr.host == next.host &&
-          curr.port == next.port {
-          @url.Internal(next)
-        } else {
-          External(href)
-        }
-        tagger(request)
-      })
+      scheduler.set_url_request_injector(
+        Some(href => {
+          tagger(classify_url_request(@dom.window().current_url(), href))
+        }),
+      )
 
       fn unload(_) {
-        scheduler.set_url_request_injector(_ => @cmd.none)
+        scheduler.set_url_request_injector(None)
       }
       fn update_tagger(self) {
         guard self is BuiltinSub::UrlRequest(new_cmd) else { return }
@@ -448,6 +461,10 @@ pub fn on_url_changed(msg : @cmd.Emit[@url.Url]) -> Sub {
 
 ///|
 /// Subscribe to captured navigation requests from `@html.a(...)`.
+///
+/// Without this subscription, the browser follows links itself. It also does so
+/// for clicks that would not open in the current page: those with a modifier key
+/// held, and links with another `target` or a `download` attribute.
 ///
 /// This is an app-scoped subscription. It is only active when returned from
 /// the root cell's `subscriptions` callback; if a non-root cell returns it,

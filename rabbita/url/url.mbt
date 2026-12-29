@@ -89,11 +89,13 @@ pub impl Show for Protocol with fn output(self, buf) {
 pub extend Protocol with Show::{output, to_string}
 
 ///|
+/// Formats the URL so that parsing the result gives the same value.
 pub fn Url::to_string(self : Url) -> String {
-  let protocol = match self.protocol {
-    Http => "http"
-    Https => "https"
-    _ => panic() // TODO: fix this
+  let scheme = match self.protocol {
+    Http => "http://"
+    Https => "https://"
+    Other("") => ""
+    Other(name) => "\{name}://"
   }
   let port = match self.port {
     Some(p) => ":\{p}"
@@ -107,61 +109,73 @@ pub fn Url::to_string(self : Url) -> String {
     Some(f) => "#\{f}"
     None => ""
   }
-  "\{protocol}://\{self.host}\{port}/\{self.path}\{query}\{fragment}"
+  // Without a scheme there may be no path to separate, as in `mailto:a@b.c`.
+  let path = if scheme.is_empty() && self.path.is_empty() {
+    ""
+  } else {
+    "/\{self.path}"
+  }
+  "\{scheme}\{self.host}\{port}\{path}\{query}\{fragment}"
 }
 
 ///|
+/// Splits `input` at the first `separator`, which belongs to neither part.
+fn split_first(
+  input : StringView,
+  separator : StringView,
+) -> (StringView, StringView?) {
+  match input.find(separator) {
+    Some(i) => (input[:i], Some(input[i + separator.length():]))
+    None => (input, None)
+  }
+}
+
+///|
+/// Splits a trailing `:port` from an authority. Other colons, as in the IPv6
+/// address `[::1]` or `user:password@host`, stay in the host.
+fn split_port(authority : StringView) -> (StringView, Int32?) {
+  guard authority.rev_find(":") is Some(i) else { return (authority, None) }
+  let digits = authority[i + 1:]
+  if digits.is_empty() {
+    return (authority[:i], None)
+  }
+  guard digits.iter().all(c => c.is_ascii_digit()) else {
+    return (authority, None)
+  }
+  try @string.parse_int(digits) catch {
+    _ => (authority, None)
+  } noraise {
+    port => (authority[:i], Some(port))
+  }
+}
+
+///|
+/// Parses an absolute URL.
+///
+/// Each delimiter counts only where it can start a component, so a query or
+/// fragment may itself contain a URL: the fragment starts at the first `#`, and
+/// the query at the first `?` before it.
+///
+/// Input without `://` is accepted and has the protocol `Other("")`.
 pub fn parse(url : String) -> Url raise Error {
-  let (protocol, remain) = match url.split("://").collect() {
-    ["http", remain] => (Http, remain)
-    ["https", remain] => (Https, remain)
-    [x, remain] => (Other(x.to_owned()), remain)
-    [remain] => (Other(""), remain)
-    _ => fail("Invalid protocol")
+  let (rest, fragment) = split_first(url, "#")
+  let (rest, query) = split_first(rest, "?")
+  let (protocol, rest) = match split_first(rest, "://") {
+    ("", Some(_)) => fail("Invalid protocol")
+    ("http", Some(rest)) => (Http, rest)
+    ("https", Some(rest)) => (Https, rest)
+    (name, Some(rest)) if !name.contains("/") => (Other(name.to_owned()), rest)
+    _ => (Other(""), rest)
   }
-  let (mid, query_and_fragment) = match remain.split("?").collect() {
-    [mid, remain] => (mid, remain)
-    [mid] => (mid, "")
-    _ => fail("Invalid host")
+  let (authority, path) = split_first(rest, "/")
+  let (host, port) = split_port(authority)
+  {
+    protocol,
+    host: host.to_owned(),
+    port,
+    path: path.map(StringView::to_owned).unwrap_or(""),
+    // A bare trailing `?` carries no query.
+    query: query.filter(q => !q.is_empty()).map(StringView::to_owned),
+    fragment: fragment.map(StringView::to_owned),
   }
-  let (mid_part, fragment1) = match mid.split("#").collect() {
-    [mid, fragment] => (mid, Some(fragment))
-    [mid] => (mid, None)
-    _ => fail("Invalid fragment")
-  }
-  let (mid, path) = match mid_part.split("/").collect() {
-    [mid] => (mid, "")
-    [mid, .. paths] => (mid, paths.iter().map(StringView::to_owned).join("/"))
-    _ => fail("Invalid host")
-  }
-  let (host, port) = match mid.split(":").collect() {
-    [host, port] => {
-      let port = try @string.parse_int(port.to_owned()) catch {
-        _ => Option::None
-      } noraise {
-        number => Some(number)
-      }
-      (host.to_owned(), port)
-    }
-    [host] => (host.to_owned(), None)
-    _ => fail("Invalid host")
-  }
-  let (query, fragment2) = match query_and_fragment.split("#").collect() {
-    [query, fragment] => (Some(query.to_owned()), Some(fragment))
-    [query] =>
-      if query.is_empty() {
-        (None, None)
-      } else {
-        (Some(query.to_owned()), None)
-      }
-    [] => (None, None)
-    _ => fail("Invalid query")
-  }
-  let fragment = match (fragment1, fragment2) {
-    (Some(f1), Some(f2)) => Some("\{f1}#\{f2}")
-    (Some(f), None) => Some(f.to_owned())
-    (None, Some(f)) => Some(f.to_owned())
-    (None, None) => None
-  }
-  { protocol, host, port, path, query, fragment, }
 }

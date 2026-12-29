@@ -21,7 +21,7 @@ struct BrowserHost {
   mut rendered : VNode?
   /// `@vdom.dom_event_count()` when the document was last diffed.
   mut diffed_events : Int32
-  mut url_request : @cmd.Injector[String]
+  mut url_request : @cmd.Injector[String]?
   mut url_changed : @cmd.Injector[String]
 }
 
@@ -39,7 +39,7 @@ pub fn BrowserHost::BrowserHost(
       document: None,
       rendered: None,
       diffed_events: 0,
-      url_request: _ => @cmd.none,
+      url_request: None,
       url_changed: _ => @cmd.none,
       paint_scheduled: false,
       drain_scheduled: true,
@@ -190,5 +190,5 @@ pub impl Context for BrowserHost with fn inject_url_changed(self, url) {
 
 ///|
 pub impl Context for BrowserHost with fn inject_url_request(self, url) {
-  (self.url_request)(url)
+  self.url_request.map(inject => inject(url))
 }

@@ -21,3 +21,21 @@ async test "render appends injected head nodes before the transcript" {
     ),
   )
 }
+
+///|
+#cfg(not(target="js"))
+#warnings("-alert_experimental")
+async test "render accepts a URL inside the query" {
+  let app = @rabbita.new(() => {
+    @rabbita.Val::constant(
+      @html.html([
+        @html.head([@html.title("Login")]),
+        @html.body([@html.div("content")]),
+      ]),
+    )
+  })
+  let rendered = app.render(
+    url="https://example.com/login?next=https://other.com/a?b=1",
+  )
+  assert_true(rendered.contains("<div>content</div>"))
+}

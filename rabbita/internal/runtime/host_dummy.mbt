@@ -20,7 +20,7 @@ impl Context for DummyHost with fn inject_url_changed(_self, _url) {
 
 ///|
 impl Context for DummyHost with fn inject_url_request(_self, _url) {
-  @cmd.none
+  None
 }
 
 ///|
