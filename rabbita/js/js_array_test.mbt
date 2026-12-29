@@ -36,7 +36,8 @@ test "JsArray collapses undefined and checked casts validate elements" {
 
 ///|
 #cfg(target="js")
-test "panic JsArray rejects a negative index" {
+#panic
+test "JsArray rejects a negative index" {
   let values : @js.JsArray[Int32] = @js.JsArray::new()
   values.set(-1, 1)
 }
