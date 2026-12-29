@@ -72,7 +72,7 @@ async fn copy_dir(source : String, target : String) -> Unit raise {
 }
 
 ///|
-async fn main raise {
+fn main {
   if @fs.exists("public/doc") {
     @fs.rmdir("public/doc", recursive=true)
   }

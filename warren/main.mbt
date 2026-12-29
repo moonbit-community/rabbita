@@ -288,7 +288,7 @@ async fn run_cli() -> Unit {
 }
 
 ///|
-async fn main {
+fn main {
   run_cli()
 }
 

@@ -1,5 +1,5 @@
 ///|
-async fn main {
+fn main {
   let host = @env.get_env_var("WARREN_HOST").unwrap_or("127.0.0.1")
   let port = @string.parse_uint(
     @env.get_env_var("WARREN_PORT").unwrap_or("4300"),
