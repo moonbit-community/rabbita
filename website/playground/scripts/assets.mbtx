@@ -534,7 +534,7 @@ async fn copy_repo_examples() -> Unit raise {
 }
 
 ///|
-async fn main raise {
+fn main {
   let package_graph = ensure_package_graph()
 
   if !@fs.exists("public") {

@@ -125,7 +125,7 @@ fn render_embedded_mbt(js : String, css : String) -> String {
 }
 
 ///|
-async fn main {
+fn main {
   let root = find_warren_root()
   let js_path = join_path(root, "devtool/dist/index.js")
   let css_path = join_path(root, "devtool/dist/styles.css")

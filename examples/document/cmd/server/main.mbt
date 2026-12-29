@@ -16,7 +16,7 @@ let api : @moonback.Module = ctx => {
 
 ///|
 #cfg(target="native")
-async fn main {
+fn main {
   if @bundle.open_self() is Some(files) {
     defer files.close()
     serve(assets=path => files.read(path))
@@ -27,7 +27,7 @@ async fn main {
 
 ///|
 #cfg(target="wasm")
-async fn main {
+fn main {
   serve()
 }
 
